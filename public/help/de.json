@@ -1,0 +1,62 @@
+[
+ {
+  "id": "start",
+  "title": "Worum geht es?",
+  "text": [
+   "Du suchst ein geheimes Wort. Nach jedem Tipp bekommst du schwarze und weiße Steine und kommst dem Wort damit Schritt für Schritt näher.",
+   "Spielen kann man zu zweit bis zu sechst, auch über mehrere Tage: Das Spiel wartet auf dich."
+  ]
+ },
+ {
+  "id": "stones",
+  "title": "Was bedeuten die Steine?",
+  "text": [
+   "Schwarz: Ein Buchstabe stimmt und steht am richtigen Platz.",
+   "Weiß: Ein Buchstabe kommt vor, steht aber an einem anderen Platz.",
+   "Die Steine sagen nicht, welcher Buchstabe gemeint ist. Beispiel: Gesucht ist HAUS, dein Tipp ist MAUL. A und U stehen richtig, also zwei schwarze Steine.",
+   "Jeder Buchstabe des Wortes zählt nur einmal. Bei einem Wort mit einem A bringt dir AA also höchstens einen Stein."
+  ]
+ },
+ {
+  "id": "modes",
+  "title": "Welche Spielarten gibt es?",
+  "text": [
+   "Letztes Wort: Wer dran ist, sucht sich ein Wort der anderen aus und rät. Wird dein Wort gefunden, bist du raus. Wer übrig bleibt, gewinnt.",
+   "Punktejagd: Genauso, aber niemand scheidet aus. Jedes gefundene Wort bringt einen Punkt. Ist nur noch ein Wort übrig, endet das Spiel, und dieses Wort bringt seinem Besitzer auch einen Punkt. Bei Gleichstand gewinnen mehrere.",
+   "Wettrennen: Das Spiel wählt ein Wort, alle raten gleichzeitig. Du siehst die Steine der anderen, ihre Buchstaben erst am Ende."
+  ]
+ },
+ {
+  "id": "words",
+  "title": "Welche Wörter sind erlaubt?",
+  "text": [
+   "Alles, was aus Buchstaben besteht und die richtige Länge hat, auch Namen und Dialekt. Die App prüft kein Wörterbuch, macht das unter euch aus.",
+   "Ä, Ö, Ü, ß und Ñ sind eigene Buchstaben. Andere Akzente fallen weg: Á zählt als A."
+  ]
+ },
+ {
+  "id": "invite",
+  "title": "Wie lade ich jemanden ein?",
+  "text": [
+   "Leg ein Spiel an und kopiere dort den Link. Wer ihn öffnet, sitzt mit am Tisch, solange noch Platz ist und das Spiel nicht begonnen hat.",
+   "Der Link führt nur in dieses Spiel. Einen Zugang zur App braucht jeder selbst."
+  ]
+ },
+ {
+  "id": "wait",
+  "title": "Jemand zieht nicht. Was nun?",
+  "text": [
+   "Es gibt kein Zeitlimit. Nach 24 Stunden kann aber jeder am Tisch den Zug überspringen.",
+   "Wer das Spiel verlässt, nimmt sein Wort mit. Bleibt nur eine Person übrig, hat sie gewonnen.",
+   "Spiele, in denen 30 Tage nichts passiert, werden gelöscht, nicht gestartete nach 7 Tagen."
+  ]
+ },
+ {
+  "id": "see",
+  "title": "Wer sieht was?",
+  "text": [
+   "Dein Geheimwort sieht niemand, bis es gefunden wird oder das Spiel endet. Es liegt nur auf dem Server.",
+   "Tipps, Steine und Chat sehen alle am Tisch, auch wer schon raus ist. Deine Buchstaben-Notizen bleiben in deinem Browser."
+  ]
+ }
+]

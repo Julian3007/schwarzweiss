@@ -1,0 +1,62 @@
+[
+ {
+  "id": "start",
+  "title": "What is it about?",
+  "text": [
+   "You are looking for a secret word. After each guess you get black and white stones, which bring you closer to the word step by step.",
+   "Two to six people can play, even over several days: the game waits for you."
+  ]
+ },
+ {
+  "id": "stones",
+  "title": "What do the stones mean?",
+  "text": [
+   "Black: a letter is right and in the right place.",
+   "White: a letter is in the word, but in another place.",
+   "The stones do not say which letter they mean. Example: the word is LAMP, you guess PALM. The A is in place, P, L and M are elsewhere: one black and three white stones.",
+   "Each letter of the word counts once. If the word has one A, guessing AA brings one stone at most."
+  ]
+ },
+ {
+  "id": "modes",
+  "title": "Which modes are there?",
+  "text": [
+   "Last word: on your turn, choose one of the others' words and guess. If your word is found, you are out. The last one left wins.",
+   "Points: the same, but nobody is out. Each word you find is a point. When only one word is left the game ends, and that word brings its owner a point too. With equal points, several people win.",
+   "Race: the game picks a word and everybody guesses at once. You see the others' stones, but their letters only at the end."
+  ]
+ },
+ {
+  "id": "words",
+  "title": "Which words are allowed?",
+  "text": [
+   "Anything made of letters in the right length, names and dialect too. The app does not check a dictionary; agree on it among yourselves.",
+   "Ä, Ö, Ü, ß and Ñ are letters of their own. Other accents are dropped: Á counts as A."
+  ]
+ },
+ {
+  "id": "invite",
+  "title": "How do I invite somebody?",
+  "text": [
+   "Create a game and copy the link there. Whoever opens it joins, as long as there is room and the game has not started.",
+   "The link only leads into this game. Everybody needs their own access to the app."
+  ]
+ },
+ {
+  "id": "wait",
+  "title": "Somebody is not moving. What now?",
+  "text": [
+   "There is no time limit. After 24 hours anybody at the table can skip the turn.",
+   "Whoever leaves takes their word along. If one person is left, that person wins.",
+   "Games without a move for 30 days are deleted, games that never started after 7 days."
+  ]
+ },
+ {
+  "id": "see",
+  "title": "Who sees what?",
+  "text": [
+   "Nobody sees your secret word until it is found or the game ends. It stays on the server.",
+   "Everybody at the table sees guesses, stones and chat, also those who are out. Your letter notes stay in your browser."
+  ]
+ }
+]

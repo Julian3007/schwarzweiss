@@ -1,0 +1,13 @@
+{
+  "name": "schwarzweiss",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Guess each other's secret words. https://schwarzweiss.fokus-pokus.com",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/index.mjs",
+    "demo": "SCHWARZWEISS_DEMO=1 node --disable-warning=ExperimentalWarning server/index.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=22.13" }
+}

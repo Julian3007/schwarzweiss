@@ -1,0 +1,1 @@
+{ "name": "Schwarzweiß", "short_name": "Schwarzweiß", "start_url": "/", "display": "standalone", "background_color": "#cfcfcb", "theme_color": "#cfcfcb", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

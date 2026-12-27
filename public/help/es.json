@@ -1,0 +1,62 @@
+[
+ {
+  "id": "start",
+  "title": "¿De qué va?",
+  "text": [
+   "Buscas una palabra secreta. Tras cada intento recibes piedras negras y blancas que te acercan poco a poco a la palabra.",
+   "Pueden jugar de dos a seis personas, incluso durante varios días: la partida te espera."
+  ]
+ },
+ {
+  "id": "stones",
+  "title": "¿Qué significan las piedras?",
+  "text": [
+   "Negra: una letra es correcta y está en su sitio.",
+   "Blanca: la letra está en la palabra, pero en otro sitio.",
+   "Las piedras no dicen a qué letra se refieren. Ejemplo: la palabra es SOPA y pruebas ROSA. La O y la A están en su sitio y la S está en otro: dos piedras negras y una blanca.",
+   "Cada letra de la palabra cuenta una sola vez. Si la palabra tiene una A, probar AA da como mucho una piedra."
+  ]
+ },
+ {
+  "id": "modes",
+  "title": "¿Qué modos hay?",
+  "text": [
+   "Última palabra: en tu turno eliges una palabra de los demás y pruebas. Si encuentran la tuya, quedas fuera. Gana quien quede.",
+   "Puntos: igual, pero nadie queda fuera. Cada palabra encontrada da un punto. Cuando solo queda una palabra, la partida termina y esa palabra también da un punto a su dueño. Si hay empate, ganan varios.",
+   "Carrera: el juego elige una palabra y todos prueban a la vez. Ves las piedras de los demás, pero sus letras solo al final."
+  ]
+ },
+ {
+  "id": "words",
+  "title": "¿Qué palabras valen?",
+  "text": [
+   "Todo lo que tenga letras y la longitud correcta, también nombres y dialecto. La app no consulta ningún diccionario: ponedlo de acuerdo entre vosotros.",
+   "Ä, Ö, Ü, ß y Ñ son letras propias. Los demás acentos se quitan: Á cuenta como A."
+  ]
+ },
+ {
+  "id": "invite",
+  "title": "¿Cómo invito a alguien?",
+  "text": [
+   "Crea una partida y copia allí el enlace. Quien lo abra se une, mientras haya sitio y la partida no haya empezado.",
+   "El enlace solo lleva a esta partida. Cada persona necesita su propio acceso a la app."
+  ]
+ },
+ {
+  "id": "wait",
+  "title": "Alguien no juega. ¿Qué hago?",
+  "text": [
+   "No hay límite de tiempo. Pero pasadas 24 horas, cualquiera de la mesa puede saltar el turno.",
+   "Quien se va se lleva su palabra. Si queda una sola persona, gana.",
+   "Las partidas sin movimiento durante 30 días se borran; las que no han empezado, a los 7 días."
+  ]
+ },
+ {
+  "id": "see",
+  "title": "¿Quién ve qué?",
+  "text": [
+   "Nadie ve tu palabra secreta hasta que la encuentran o termina la partida. Se queda en el servidor.",
+   "Todos en la mesa ven los intentos, las piedras y el chat, también quien ya está fuera. Tus notas de letras se quedan en tu navegador."
+  ]
+ }
+]
