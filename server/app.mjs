@@ -14,13 +14,13 @@ export { HttpError };
 const PUBLIC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'public');
 // What anyone may load: the app's own code, styles and interface texts. Every other file in public/ needs an approved
 // session, so a new file with content is closed until someone lists it here.
-const OPEN_FILES = new Set(['index.html', 'app.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg',
+const OPEN_FILES = new Set(['index.html', 'app.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'fonts/dm-sans.woff2', 'fonts/dm-sans-ext.woff2',
   'i18n/de.json', 'i18n/en.json', 'i18n/es.json']);
 const MAX_BODY = 64 * 1024;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json',
-  '.png': 'image/png',
+  '.png': 'image/png', '.woff2': 'font/woff2',
 };
 export const SECURITY = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -34,7 +34,7 @@ export const SECURITY = {
 export function send(req, res, status, body, type = 'application/json; charset=utf-8', headers = {}) {
   let buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
   const h = { ...SECURITY, 'Content-Type': type, ...headers };
-  if (!type.startsWith('image/') && buf.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+  if (!/^(image|font)\//.test(type) && buf.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
     buf = gzipSync(buf);
     h['Content-Encoding'] = 'gzip';
     h.Vary = 'Accept-Encoding';

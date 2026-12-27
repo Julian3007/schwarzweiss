@@ -8,7 +8,11 @@ A word guessing game for 2 to 6 people (black stone: right letter, right place; 
 
 ### Words
 
-Mode: `last`, `points`, `race`. Word: the secret word of a player, or the server's in `race`. Mark: `black` and `white` of a guess. Found: the word was guessed. Gone: left the running game. In the interface black tiles are guesses at others, white tiles are one's own word, yellow only means "you".
+Mode: `last`, `points`, `race`. Word: the secret word of a player, or the server's in `race`. Mark: `black` and `white` of a guess. Found: the word was guessed. Gone: left the running game. 
+
+### Design
+
+Two worlds (`sceneOf()` in `public/app.js`, tokens at the top of `style.css`): black while hunting others' words, white for one's own word and everything around the game, red all over for a win. A change of world grows out of the place that was touched. Players, marks and pictures are the same glossy stones; letters are tiles. Red otherwise only means "you, now". The game types on its own keys (or a real keyboard), there is no text field for words. All motion stops with `prefers-reduced-motion`. Font: DM Sans (OFL, `public/fonts/LICENSE.txt`), served by the app itself.
 
 ### Layers
 

@@ -63,6 +63,7 @@ test('race: everybody at any time, letters of the others only at the end', () =>
   x.g.guess(2, x.id, { word: 'XXXX' });
   x.g.guess(2, x.id, { word: 'QQQQ' });
   assert.deepEqual(x.view(1).guesses.map((g) => g.word), [null, null]);
+  assert.equal(x.g.list(1).mine[0].yours, false);
   assert.deepEqual(x.view(2).guesses.map((g) => g.word), ['XXXX', 'QQQQ']);
   assert.ok(!JSON.stringify(x.view(1)).includes(secret));
   x.g.guess(3, x.id, { word: secret.toLowerCase() });

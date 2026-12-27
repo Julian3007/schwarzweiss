@@ -260,7 +260,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       players: players.filter((p) => !p.gone || game.status === 'done').map((p) => p.name),
       ...(me && {
         won: JSON.parse(game.winners).includes(me.id),
-        yours: game.status === 'playing' && (game.mode === 'race' || game.turn === me.id),
+        yours: game.status === 'playing' && game.turn === me.id, // never in a race: there nobody waits for anybody
         todo: game.status === 'lobby' && ((game.mode !== 'race' && !me.word) || (game.host === userId && players.length >= PLAYERS_MIN && players.every((p) => game.mode === 'race' || p.word))),
       }),
     };
