@@ -201,7 +201,7 @@
  "invitation.hasAccount": "There is already an account for this address. Sign in with your password.",
  "account": "Account",
  "account.who": "Who sees what?",
- "account.stats": "The operator sees who uses Schwarzweiß and when someone was last active. The app doesn't show them your secret words or chats.",
+ "account.stats": "Julian runs Schwarzweiß. He sees your name, your e-mail address, how you sign in, what you wrote in your request, whether you are approved, when you were last active and on how many days. The app doesn't show him your secret words or chats.",
  "account.kept": "Your name, address and chat messages are deleted. You leave the games that are still running. Your guesses and your secret word stay in the game for the others, without your name. Backups can still hold it for a little over six months.",
  "account.delete": "Delete account",
  "account.sure": "Really delete it? This can't be undone.",
