@@ -2,7 +2,7 @@
 # Deploy Schwarzweiß to the Pi in one go, run by Julian on the laptop (same approach as Werkstatt's deploy.sh):
 #   1. back up the database and keep the running image for a rollback, both named after the date and commit
 #      (skipped on the very first deploy, when nothing runs yet)
-#   2. unpack the committed HEAD (git archive: only what is committed travels) into /srv/himbeersche/schwarzweiss
+#   2. unpack the released commit (DEPLOY_COMMIT, else HEAD; git archive: only what is committed travels) into /srv/himbeersche/schwarzweiss
 #   3. put group and modes back (nothing group-writable, .env 600), rebuild and restart the container
 #   4. wait until the app answers, and note which commit runs (DEPLOYED in the app folder)
 #
@@ -58,7 +58,7 @@ $SSH "$HOST" "if docker inspect schwarzweiss > /dev/null 2>&1; then
   docker tag \"\$(docker inspect --format '{{.Image}}' schwarzweiss)\" schwarzweiss-rollback:$LABEL && echo '  rollback image: schwarzweiss-rollback:$LABEL'
 else echo '  first deploy: nothing to back up'; mkdir -p $DIR; fi"
 
-echo "== 2/4 unpack HEAD $COMMIT"
+echo "== 2/4 unpack commit $COMMIT"
 git -C "$HERE" archive --format=tar "$REF" | $SSH "$HOST" "tar --no-overwrite-dir -xf - -C $DIR"
 
 echo "== 3/4 modes, rebuild, restart"
