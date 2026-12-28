@@ -6,6 +6,8 @@ Follows the Himbeersche rules in `/srv/projects/himbeersche/AGENTS.md` and `/srv
 
 A word guessing game for 2 to 6 people (black stone: right letter, right place; white: right letter, wrong place), later at https://schwarzweiss.fokus-pokus.com. Plan, Julian's decisions and what is still open: `.scratch/v1/spec.md`. The first version (one page with Firebase) is only in the git history (`288011e:index.html`). Talk to Julian in German.
 
+Docs for people: collective „Projekt · Schwarzweiß“ (id 27); tasks: Deck board „Schwarzweiß“ (id 26); both only Julian (`Giuliano`, owner) and `claude`. Update both after each package (`himbeersche/docs/agents/sessions.md`, Docs).
+
 ### Words
 
 Mode: `last`, `points`, `race`. Word: the secret word of a player, or the server's in `race`. Mark: `black` and `white` of a guess. Found: the word was guessed. Gone: left the running game. 
