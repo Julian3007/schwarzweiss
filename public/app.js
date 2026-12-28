@@ -1,7 +1,7 @@
 // The page: no framework, no build step. Every text from people goes in as text, never as HTML (h() only makes text nodes).
 import { t, lang, setLang, firstLang, LANGS } from './i18n.js';
 
-const S = { user: null, demo: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, fresh: {}, seen: {}, partied: {} };
+const S = { user: null, demo: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, on: false, fresh: {}, seen: {}, partied: {} };
 const root = document.getElementById('app');
 
 function h(tag, props = {}, ...kids) {
@@ -83,7 +83,7 @@ async function enter() {
     try { const { id } = await api('POST', '/join', { code }); history.replaceState(null, '', `#/game/${id}`); } catch (err) { toast(t(err.message)); }
   }
   const { page, id } = route();
-  if (id !== S.game?.id) { S.game = null; S.target = null; S.ask = false; S.sheet = false; S.marking = false; S.edit = false; }
+  if (id !== S.game?.id) { S.game = null; S.target = null; S.ask = false; S.on = false; S.sheet = false; S.marking = false; S.edit = false; }
   if (page !== 'help') S.query = '';
   window.scrollTo(0, 0);
   if (S.user && page === 'help') S.help = { lang, items: await fetch(`/help/${lang}.json`).then((r) => r.json()).catch(() => []) };
@@ -100,6 +100,7 @@ async function refresh() {
       const game = await api('GET', `/games/${id}`);
       if (n !== asked || route().id !== id) return; // a newer answer is on its way
       noteFresh(S.game, game);
+      if (S.on && !game.after) { S.on = false; if (S.game?.after && game.guesses.at(-1)?.by === game.me && game.guesses.at(-1).black === game.length) toast(t('after.found')); }
       S.game = game;
     } else if (page === 'home') {
       const list = await api('GET', '/games');
@@ -360,11 +361,12 @@ function playPage(g) {
   const me = g.players.find((p) => p.id === g.me);
   const target = targetOf(g);
   const own = target?.id === g.me;
-  const open = race || (!own && !target.found && !target.gone);
-  const myTurn = me.playing && (race || g.turn === g.me);
+  const on = g.status === 'done'; // over, but I go on guessing at the last word
+  const open = race || (on ? target.id === g.last : !own && !target.found && !target.gone);
+  const myTurn = race || on || g.turn === g.me;
   const turnName = nameOf(g.players.find((p) => p.id === g.turn));
   const shown = race ? g.guesses : g.guesses.filter((x) => x.target === target.id);
-  const canType = me.playing && open;
+  const canType = open;
   const noteKey = `${g.id}-${target?.id ?? 0}`;
   const row = canType && h('li', { class: 'input' }, h('span', { class: 'by' }, avatar(me.name, side(g, me), 'tiny')),
     typingRow({ key: `guess-${noteKey}`, length: g.length, may: myTurn, submit: (w) => api('POST', `/games/${g.id}/guess`, { word: w, ...(!race && { target: target.id }) }) }));
@@ -375,12 +377,13 @@ function playPage(g) {
       !shown.length && !canType && h('p', { class: 'soft' }, t('guesses.none')),
       board(g, shown, row), shown.length > 0 && shown.length < 4 && legend()),
     h('div', { class: 'dock' },
-      h('div', { class: `status${myTurn ? ' yours' : ''}`, 'aria-live': 'polite' }, h('b', {}, race ? t('turn.race') : !me.playing ? t('out') : g.turn === g.me ? t('your.move') : t('their.move', { name: turnName })),
-        g.canSkip && me.playing ? button(t('skip', { name: turnName }), () => act(async () => { await api('POST', `/games/${g.id}/skip`, {}); await refresh(); }), '', { 'data-key': 'skip' }) : canType && myTurn && sendButton(t('guess'))),
-      canType && keyboard(noteKey)),
+      h('div', { class: `status${myTurn ? ' yours' : ''}`, 'aria-live': 'polite' }, h('b', {}, race ? t('turn.race') : on ? t('after.status') : g.turn === g.me ? t('your.move') : t('their.move', { name: turnName })),
+        g.canSkip ? button(t('skip', { name: turnName }), () => act(async () => { await api('POST', `/games/${g.id}/skip`, {}); await refresh(); }), '', { 'data-key': 'skip' }) : canType && myTurn && sendButton(t('guess'))),
+      canType && keyboard(noteKey), on && button(t('after.show'), show(g), 'quiet', { 'data-key': 'show' })),
     sheet(g)];
 }
 
+const show = (g) => () => act(async () => { await api('POST', `/games/${g.id}/reveal`, {}); await refresh(); });
 function donePage(g) {
   const race = g.mode === 'race';
   const target = targetOf(g);
@@ -394,8 +397,10 @@ function donePage(g) {
     won && S.partied[g.id] !== true && h('div', { class: 'rain', 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => stone(i % 2 ? 'black' : 'white', '', { vars: { x: `${(i * 37) % 100}%`, d: `${(i * 173) % 1600}ms`, s: `${24 + ((i * 29) % 44)}px` } }))),
     h('main', { class: 'page result' },
       h('p', { class: `verdict${winners.length > 1 ? ' long' : ''}` }, winners.length > 1 ? t('win.shared', { names }) : won ? t('win.you') : t('win.other', { names })),
-      race ? h('div', { class: 'secret' }, tiles(g.word, g.length, 'large')) : h('ul', { class: 'words', 'aria-label': t('words.all') }, g.players.map((p, i) => h('li', {}, avatar(p.name, i), h('span', {}, h('bdi', {}, p.id === g.me ? t('you') : nameOf(p)), g.mode === 'points' && h('small', {}, t('points.n', { n: p.score }))), p.word && tiles(p.word, g.length)))),
-      button(t(g.next ? 'again.join' : 'again'), () => act(async () => { const { id } = await api('POST', `/games/${g.id}/again`, {}); go(`#/game/${id}`); }), 'main big', { 'data-key': 'again' }),
+      race ? h('div', { class: 'secret' }, tiles(g.word, g.length, 'large')) : h('ul', { class: 'words', 'aria-label': t('words.all') }, g.players.map((p, i) => h('li', {}, avatar(p.name, i), h('span', {}, h('bdi', {}, p.id === g.me ? t('you') : nameOf(p)), g.mode === 'points' && h('small', {}, t('points.n', { n: p.score }))), (p.word || p.id === g.last) && tiles(p.word, g.length)))),
+      g.after && h('section', { class: 'after' }, h('p', { class: 'lead' }, t('after.lead', { name: nameOf(g.players.find((p) => p.id === g.last)) })),
+        button(t('after.go'), () => { S.on = true; S.target = g.last; render(); }, 'main big', { 'data-key': 'go-on' }), button(t('after.show'), show(g), 'quiet', { 'data-key': 'show' })),
+      button(t(g.next ? 'again.join' : 'again'), () => act(async () => { const { id } = await api('POST', `/games/${g.id}/again`, {}); go(`#/game/${id}`); }), g.after ? 'big' : 'main big', { 'data-key': 'again' }),
       h('section', {}, h('h2', {}, t('history')), rail(g), h('p', { class: 'whose' }, race ? t('theword') : target.id === g.me ? t('yourword') : t('wordof', { name: nameOf(target) })), shown.length ? board(g, shown) : h('p', { class: 'soft' }, t('guesses.none')), shown.length > 0 && legend())),
     sheet(g)];
 }
@@ -421,7 +426,7 @@ function sceneOf() {
   if (!S.user || page === 'home') return 'split';
   const g = id && S.game;
   if (!g || g.status === 'lobby') return 'white';
-  if (g.status === 'done') return g.winners.includes(g.me) ? 'win' : 'black';
+  if (g.status === 'done' && !S.on) return g.winners.includes(g.me) ? 'win' : 'black';
   return targetOf(g)?.id === g.me ? 'white' : 'black';
 }
 const COLOURS = { split: '#0a0a0b', black: '#0a0a0b', white: '#ececee', win: '#ff4b26' };
@@ -449,10 +454,10 @@ function draw() {
   const { page, id } = route();
   const g = S.game;
   typing = null;
-  const view = !S.user ? signInPage() : page === 'help' ? helpPage() : page === 'new' ? newPage() : id ? (!g ? [top(t('app'))] : g.status === 'lobby' ? lobbyPage(g) : g.status === 'done' ? donePage(g) : playPage(g)) : homePage();
+  const view = !S.user ? signInPage() : page === 'help' ? helpPage() : page === 'new' ? newPage() : id ? (!g ? [top(t('app'))] : g.status === 'lobby' ? lobbyPage(g) : g.status === 'done' && !S.on ? donePage(g) : playPage(g)) : homePage();
   document.documentElement.dataset.scene = sceneOf();
   document.querySelector('meta[name=theme-color]').content = COLOURS[sceneOf()];
-  root.className = S.user && id && g?.status === 'playing' ? 'game' : 'flow';
+  root.className = S.user && id && (g?.status === 'playing' || (g && S.on)) ? 'game' : 'flow';
   root.classList.toggle('sheeted', !!(id && g));
   root.replaceChildren(...[S.offline && h('p', { class: 'offline', role: 'status' }, t('offline')), ...view].flat(9).filter(Boolean));
   typing?.show();

@@ -25,6 +25,9 @@ const MIGRATIONS = [`
     id integer primary key autoincrement, game_id integer not null references games(id) on delete cascade,
     player integer not null, text text not null, at integer not null);
   create index chat_game on chat(game_id);
+`, `
+  -- After the end: this player found the last word too, or asked to see it.
+  alter table players add column knows integer not null default 0;
 `];
 
 export function openDb(file) {

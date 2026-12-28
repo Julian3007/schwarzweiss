@@ -21,9 +21,10 @@
   "id": "modes",
   "title": "Welche Spielarten gibt es?",
   "text": [
-   "Letztes Wort: Wer dran ist, sucht sich ein Wort der anderen aus und rät. Wird dein Wort gefunden, bist du raus. Wer übrig bleibt, gewinnt.",
-   "Punktejagd: Genauso, aber niemand scheidet aus. Jedes gefundene Wort bringt einen Punkt. Ist nur noch ein Wort übrig, endet das Spiel, und dieses Wort bringt seinem Besitzer auch einen Punkt. Bei Gleichstand gewinnen mehrere.",
-   "Wettrennen: Das Spiel wählt ein Wort, alle raten gleichzeitig. Du siehst die Steine der anderen, ihre Buchstaben erst am Ende."
+   "Letztes Wort: Wer dran ist, sucht sich ein Wort der anderen aus und rät. Wird dein Wort gefunden, kannst du nicht mehr gewinnen, rätst aber weiter mit. Wessen Wort als letztes übrig bleibt, gewinnt.",
+   "Punktejagd: Genauso, aber es zählen Punkte. Jedes gefundene Wort bringt einen Punkt. Ist nur noch ein Wort übrig, endet das Spiel, und dieses Wort bringt seinem Besitzer auch einen Punkt. Bei Gleichstand gewinnen mehrere.",
+   "Wettrennen: Das Spiel wählt ein Wort, alle raten gleichzeitig. Du siehst die Steine der anderen, ihre Buchstaben erst am Ende.",
+   "Nach dem Ende von „Letztes Wort“ und „Punktejagd“ kannst du das letzte Wort noch in Ruhe suchen oder es dir zeigen lassen. Am Ergebnis ändert das nichts."
   ]
  },
  {
@@ -55,8 +56,8 @@
   "id": "see",
   "title": "Wer sieht was?",
   "text": [
-   "Dein Geheimwort sieht niemand, bis es gefunden wird oder das Spiel endet. Es liegt nur auf dem Server.",
-   "Tipps, Steine und Chat sehen alle am Tisch, auch wer schon raus ist. Deine Markierungen auf der Tastatur bleiben in deinem Browser."
+   "Dein Geheimwort sieht niemand, bis es gefunden wird. Bleibt es bis zum Ende übrig, sehen es nur die, die es dann noch finden oder es sich zeigen lassen. Es liegt nur auf dem Server.",
+   "Tipps, Steine und Chat sehen alle am Tisch. Deine Markierungen auf der Tastatur bleiben in deinem Browser."
   ]
  }
 ]

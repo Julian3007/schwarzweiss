@@ -28,16 +28,16 @@ export function mark(guess, secret) {
 
 // Players here are { id, seat, found, gone, score }: found = the word was guessed, gone = left the game.
 const wordOpen = (p) => !p.found && !p.gone;
-/** May still take turns. */
-export const canPlay = (mode, p) => !p.gone && (mode !== 'last' || !p.found);
+/** The one word nobody found, once a game with secret words is over; null if there is none. */
+export const lastWord = (players) => players.find(wordOpen) ?? null;
 export const targetsOf = (players, me) => players.filter((p) => p.id !== me.id && wordOpen(p));
 
-/** The id of the next player who can do something, starting after the seat `seat`; null if nobody can. */
-export function nextTurn(mode, players, seat) {
+/** The id of the next player who can do something (also one whose word was found: everybody guesses to the end), starting after the seat `seat`; null if nobody can. */
+export function nextTurn(players, seat) {
   const order = [...players].sort((a, b) => a.seat - b.seat);
   const from = order.findIndex((p) => p.seat > seat);
   const round = from < 0 ? order : [...order.slice(from), ...order.slice(0, from)];
-  return round.find((p) => canPlay(mode, p) && targetsOf(players, p).length)?.id ?? null;
+  return round.find((p) => !p.gone && targetsOf(players, p).length)?.id ?? null;
 }
 
 /** Null while the game goes on, else { winners: [ids], bonus: id or null } (bonus: owner of the last word nobody found, in `points`). */

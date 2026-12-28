@@ -17,7 +17,7 @@
  "mode:last": "Letztes Wort",
  "mode:points": "Punktejagd",
  "mode:race": "Wettrennen",
- "about:last": "Jeder hat ein Geheimwort. Wird deins gefunden, bist du raus. Wer übrig bleibt, gewinnt.",
+ "about:last": "Jeder hat ein Geheimwort, und alle raten bis zum Schluss. Wessen Wort als letztes übrig bleibt, gewinnt.",
  "about:points": "Jeder hat ein Geheimwort. Jedes gefundene Wort bringt einen Punkt, und alle spielen bis zum Schluss mit.",
  "about:race": "Alle suchen gleichzeitig dasselbe Wort. Wer es zuerst findet, gewinnt.",
  "length": "Buchstaben",
@@ -64,7 +64,6 @@
  "hidden": "verdeckt",
  "found": "gefunden",
  "gone": "ausgestiegen",
- "out": "Du bist raus und kannst weiter zuschauen.",
  "points.n": "Punkte: {n}",
  "notes.hint": "Markieren: einmal tippen heißt „nicht dabei“, zweimal „dabei“. Nur du siehst das.",
  "note.0": "{c}, offen",
@@ -128,5 +127,10 @@
  "history": "Verlauf",
  "news": "neue Tipps",
  "typed": "Eingabe: {word}",
- "none": "leer"
+ "none": "leer",
+ "after.lead": "Das Wort von {name} hast du noch nicht gefunden.",
+ "after.go": "Weiterraten",
+ "after.show": "Wort zeigen",
+ "after.status": "Rate in Ruhe weiter",
+ "after.found": "Gefunden!"
 }

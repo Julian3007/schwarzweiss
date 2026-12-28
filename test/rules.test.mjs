@@ -22,12 +22,11 @@ test('marks: every letter of the secret counts once', () => {
 
 const P = (id, more = {}) => ({ id, seat: id, found: 0, gone: 0, score: 0, ...more });
 
-test('turns go round and pass over who is out, gone or has no target', () => {
-  assert.equal(nextTurn('last', [P(1), P(2), P(3)], 3), 1);
-  assert.equal(nextTurn('last', [P(1), P(2, { found: 1 }), P(3)], 1), 3);
-  assert.equal(nextTurn('points', [P(1), P(2, { found: 1 }), P(3)], 1), 2);
-  assert.equal(nextTurn('points', [P(1), P(2, { gone: 1 }), P(3)], 1), 3);
-  assert.equal(nextTurn('points', [P(1, { found: 1 }), P(2, { found: 1 }), P(3)], 2), 1);
+test('turns go round and pass over who is gone or has no target', () => {
+  assert.equal(nextTurn([P(1), P(2), P(3)], 3), 1);
+  assert.equal(nextTurn([P(1), P(2, { found: 1 }), P(3)], 1), 2);
+  assert.equal(nextTurn([P(1), P(2, { gone: 1 }), P(3)], 1), 3);
+  assert.equal(nextTurn([P(1, { found: 1 }), P(2, { found: 1 }), P(3)], 2), 1);
 });
 
 test('endings', () => {

@@ -17,7 +17,7 @@
  "mode:last": "Last word",
  "mode:points": "Points",
  "mode:race": "Race",
- "about:last": "Everyone has a secret word. If yours is found, you are out. The last one left wins.",
+ "about:last": "Everyone has a secret word and everybody guesses to the end. The last word nobody has found wins.",
  "about:points": "Everyone has a secret word. Each word you find is a point, and everybody plays to the end.",
  "about:race": "Everybody looks for the same word at the same time. First to find it wins.",
  "length": "Letters",
@@ -64,7 +64,6 @@
  "hidden": "hidden",
  "found": "found",
  "gone": "left",
- "out": "You are out and can keep watching.",
  "points.n": "Points: {n}",
  "notes.hint": "Marking: tap once for “not in it”, twice for “in it”. Only you see this.",
  "note.0": "{c}, open",
@@ -128,5 +127,10 @@
  "history": "Guesses",
  "news": "new guesses",
  "typed": "Typed: {word}",
- "none": "empty"
+ "none": "empty",
+ "after.lead": "You have not found {name}'s word yet.",
+ "after.go": "Keep guessing",
+ "after.show": "Show the word",
+ "after.status": "Guess on, no hurry",
+ "after.found": "You found it!"
 }

@@ -17,7 +17,7 @@
  "mode:last": "Última palabra",
  "mode:points": "Puntos",
  "mode:race": "Carrera",
- "about:last": "Cada uno tiene una palabra secreta. Si encuentran la tuya, quedas fuera. Gana quien quede.",
+ "about:last": "Cada uno tiene una palabra secreta y todos adivinan hasta el final. Gana la última palabra sin descubrir.",
  "about:points": "Cada uno tiene una palabra secreta. Cada palabra encontrada da un punto y todos juegan hasta el final.",
  "about:race": "Todos buscan a la vez la misma palabra. Gana quien la encuentre primero.",
  "length": "Letras",
@@ -64,7 +64,6 @@
  "hidden": "oculta",
  "found": "encontrada",
  "gone": "se fue",
- "out": "Has quedado fuera, pero puedes seguir mirando.",
  "points.n": "Puntos: {n}",
  "notes.hint": "Marcar: una vez es «no está», dos veces «está». Solo lo ves tú.",
  "note.0": "{c}, sin marcar",
@@ -128,5 +127,10 @@
  "history": "Intentos",
  "news": "intentos nuevos",
  "typed": "Escrito: {word}",
- "none": "vacío"
+ "none": "vacío",
+ "after.lead": "Todavía no has encontrado la palabra de {name}.",
+ "after.go": "Seguir adivinando",
+ "after.show": "Mostrar la palabra",
+ "after.status": "Sigue adivinando sin prisa",
+ "after.found": "¡La has encontrado!"
 }

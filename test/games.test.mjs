@@ -27,20 +27,52 @@ function table(n = 3, settings = {}) {
 }
 const code = (c) => (err) => err.message === c;
 
-test('last: found players are out, the last one wins', () => {
+test('last: found players keep guessing, the last hidden word wins', () => {
   const x = table(3).begin();
   const [a, b, c] = order(x);
   assert.equal(x.turn(), a);
   x.hit(a, b);
-  assert.equal(x.turn(), c, 'b is passed over');
-  assert.throws(() => x.miss(b, a), code('not-your-turn'));
+  assert.equal(x.turn(), b, 'b goes on');
+  assert.throws(() => x.g.guess(b, x.id, { target: x.pid(b), word: 'XXXX' }), code('target'));
+  x.miss(b, a);
   assert.throws(() => x.g.guess(c, x.id, { target: x.pid(b), word: 'XXXX' }), code('target'));
   x.miss(c, a);
   x.hit(a, c);
-  const v = x.view(b);
-  assert.equal(v.status, 'done');
-  assert.deepEqual(v.winners, [x.pid(a)]);
-  assert.ok(v.players.every((p) => p.word), 'all words are shown at the end');
+  assert.deepEqual([x.view(b).status, x.view(b).winners], ['done', [x.pid(a)]]);
+});
+
+test('after the end: the last word stays hidden until each one finds it or asks', () => {
+  for (const mode of ['last', 'points']) {
+    const x = table(3, { mode }).begin();
+    const [a, b, c] = order(x);
+    x.hit(a, b); x.miss(b, a); x.miss(c, a); x.hit(a, c);
+    const secret = WORD[a - 1];
+    const sees = (u) => JSON.stringify(x.view(u)).includes(secret);
+    assert.deepEqual([a, b, c].map(sees), [true, false, false]);
+    assert.deepEqual([a, b, c].map((u) => x.view(u).after), [false, true, true]);
+    assert.equal(x.view(b).last, x.pid(a));
+    const before = JSON.stringify([x.view(b).winners, x.view(b).players.map((p) => p.score)]);
+    x.miss(b, a); x.miss(b, a); // no turns any more
+    assert.throws(() => x.miss(a, b), code('not-playing'));
+    assert.throws(() => x.g.reveal(a, x.id), code('not-playing'));
+    x.hit(b, a);
+    assert.deepEqual([sees(b), sees(c), x.view(b).after], [true, false, false], 'the solved row does not give it away');
+    assert.equal(x.view(c).guesses.at(-1).word, null);
+    assert.equal(JSON.stringify([x.view(b).winners, x.view(b).players.map((p) => p.score)]), before, 'the result stands');
+    assert.throws(() => x.miss(b, a), code('not-playing'));
+    x.g.reveal(c, x.id);
+    assert.deepEqual([sees(c), x.view(c).after], [true, false]);
+  }
+});
+
+test('asking for the last word does not work while the game runs, nor for strangers or in a race', () => {
+  const x = table(2).begin();
+  assert.throws(() => x.g.reveal(1, x.id), code('not-playing'));
+  assert.throws(() => x.g.reveal(5, x.id), code('not-found'));
+  const r = table(2, { mode: 'race' }).begin();
+  r.g.guess(1, r.id, { word: WORDS.de[4][0] });
+  assert.equal(r.view(2).after, false);
+  assert.throws(() => r.g.reveal(2, r.id), code('not-playing'));
 });
 /** The people in the order of play. */
 function order(x) { const ids = x.view(1).players.map((p) => p.id); return ids.map((id) => [1, 2, 3, 4, 5, 6].find((u) => { try { return x.pid(u) === id; } catch { return false; } })); }

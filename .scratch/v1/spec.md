@@ -4,8 +4,8 @@ Decided with Julian on 2026-12-27. Handover: `/srv/projects/Orga/handover-schwar
 
 ## Julian's decisions
 - 2 to 6 players. **All three modes, chosen when a game is made** ("alle modi nach wahl"):
-  - `last`: everyone sets a secret word; on your turn you guess at the word of an opponent you choose; whose word is found is out; the last one left wins.
-  - `points`: the same, but nobody is out; finding a word gives points.
+  - `last`: everyone sets a secret word; on your turn you guess at the word of an opponent you choose; the last word nobody found wins. Changed 2026-12-28 (Julian: "man sollte auch weiterraten können, bis man das andere wort gefunden hat"): nobody is out any more; whose word is found keeps guessing.
+  - `points`: the same, but finding a word gives points.
   - `race`: the server picks the word, everybody guesses at the same time, first to find it wins.
 - Everybody sees all guesses with their marks.
 - Any sequence of letters is allowed, 3 to 8 letters; no dictionary.
@@ -15,6 +15,7 @@ Decided with Julian on 2026-12-27. Handover: `/srv/projects/Orga/handover-schwar
 - Black = right letter in the right place, white = right letter in the wrong place (README of the old version; its code had them swapped).
 - `race`: during the game the others' marks are visible, their letters only at the end. Otherwise whoever waits and reads along wins.
 - `points`: 1 point for finding a word, 1 point for the owner of the last word nobody found; then the game ends. Ties share the win.
+- After the end of `last` and `points` the last word stays hidden: everyone may go on guessing at it without turns, or have it shown (`reveal`). The result stands. A solved row of somebody else hides its letters meanwhile.
 - Skipping is possible after 24 hours on turn. Order of turns is drawn at the start.
 - Leaving a running game: the word is out of the game. If one player is left, that player wins.
 - Accents are folded (Á = A), but Ä Ö Ü ẞ Ñ are letters of their own.

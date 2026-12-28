@@ -3,7 +3,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { HttpError } from './errors.mjs';
 import { transaction } from './db.mjs';
-import { MODES, LENGTH_MIN, LENGTH_MAX, PLAYERS_MIN, PLAYERS_MAX, normalize, mark, canPlay, nextTurn, ending } from './rules.mjs';
+import { MODES, LENGTH_MIN, LENGTH_MAX, PLAYERS_MIN, PLAYERS_MAX, normalize, mark, nextTurn, ending, lastWord } from './rules.mjs';
 import { WORDS, WORD_LANGS } from './words.mjs';
 
 const DAY = 86400000;
@@ -128,7 +128,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     if (end) return finish(id, end);
     if (game.mode !== 'race' && advance) {
       const seatNow = players.find((p) => p.id === game.turn).seat;
-      db.prepare('update games set turn = ?, turn_since = ? where id = ?').run(nextTurn(game.mode, players, seatNow), now(), id);
+      db.prepare('update games set turn = ?, turn_since = ? where id = ?').run(nextTurn(players, seatNow), now(), id);
     }
   }
   function finish(id, { winners, bonus = null }) {
@@ -136,12 +136,28 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     db.prepare("update games set status = 'done', turn = null, turn_since = null, winners = ?, updated_at = ? where id = ?").run(JSON.stringify(winners), now(), id);
   }
 
+  /** The game is over, but this player has not found the last word yet and may go on, without turns. */
+  const guessesOn = (game, players, me) => {
+    const last = game.status === 'done' && game.mode !== 'race' ? lastWord(players) : null;
+    return !!last && last.id !== me.id && !me.gone && !me.knows;
+  };
+  /** Enough guessing: show me the last word. */
+  function reveal(userId, id) {
+    return change(() => {
+      const { game, players, me } = mine(id, userId);
+      if (!guessesOn(game, players, me)) fail(409, 'not-playing');
+      db.prepare('update players set knows = 1 where id = ?').run(me.id);
+      return { id };
+    });
+  }
+
   function guess(userId, id, { target, word: text }) {
     return change(() => {
       const { game, players, me } = mine(id, userId);
-      if (game.status !== 'playing') fail(409, 'not-playing');
+      const after = guessesOn(game, players, me);
+      if (game.status !== 'playing' && !after) fail(409, 'not-playing');
       const race = game.mode === 'race';
-      if (!race && game.turn !== me.id) fail(409, 'not-your-turn');
+      if (!race && !after && game.turn !== me.id) fail(409, 'not-your-turn');
       const victim = race ? null : players.find((p) => p.id === target && p.id !== me.id && !p.found && !p.gone);
       if (!race && !victim) fail(400, 'target');
       const word = checkWord(text, game.length);
@@ -150,6 +166,10 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       db.prepare('insert into guesses (game_id, by_player, target, word, black, white, at) values (?, ?, ?, ?, ?, ?, ?)').run(id, me.id, victim?.id ?? null, word, black, white, now());
       const hit = black === game.length;
       touch(id);
+      if (after) { // the result stands; this is only for the one who guesses
+        if (hit) db.prepare('update players set knows = 1 where id = ?').run(me.id);
+        return { id, out: { id, black, white } };
+      }
       if (race && hit) finish(id, { winners: [me.id] });
       if (!race) {
         if (hit) {
@@ -234,6 +254,8 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     const { game, players, me } = mine(id, userId);
     const done = game.status === 'done';
     const race = game.mode === 'race';
+    const after = guessesOn(game, players, me);
+    const last = after ? lastWord(players).id : null; // its word stays hidden from me
     return {
       id, mode: game.mode, length: game.length, max: game.max_players, open: !!game.open, lang: game.lang, status: game.status,
       me: me.id, host: players.find((p) => p.user_id && p.user_id === game.host)?.id ?? null,
@@ -241,13 +263,13 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       turn: game.turn, turnSince: game.turn_since, now: now(),
       canSkip: game.status === 'playing' && !race && game.turn !== me.id && now() - game.turn_since >= SKIP_AFTER_MS,
       word: race && done ? game.word : null,
-      winners: JSON.parse(game.winners), next: done && !!game.next_id && !!gameRow(game.next_id),
+      after, last, winners: JSON.parse(game.winners), next: done && !!game.next_id && !!gameRow(game.next_id),
       players: players.map((p) => ({
-        id: p.id, name: p.name, ready: race || !!p.word, found: !!p.found, gone: !!p.gone, score: p.score, playing: canPlay(game.mode, p),
-        word: p.id === me.id || p.found || done ? p.word : null,
+        id: p.id, name: p.name, ready: race || !!p.word, found: !!p.found, gone: !!p.gone, score: p.score,
+        word: p.id === me.id || p.found || (done && p.id !== last) ? p.word : null,
       })),
       guesses: db.prepare('select id, by_player, target, word, black, white from guesses where game_id = ? order by id').all(id)
-        .map((g) => ({ id: g.id, by: g.by_player, target: g.target, word: race && !done && g.by_player !== me.id ? null : g.word, black: g.black, white: g.white })),
+        .map((g) => ({ id: g.id, by: g.by_player, target: g.target, word: g.by_player !== me.id && ((race && !done) || (after && g.target === last && g.black === game.length)) ? null : g.word, black: g.black, white: g.white })),
       chat: db.prepare('select id, player, text, at from chat where game_id = ? order by id').all(id).map((c) => ({ ...c })),
     };
   }
@@ -290,11 +312,12 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     'POST /api/games/:id/word': ({ user, id, body }) => setWord(user.id, id, body.word),
     'POST /api/games/:id/start': ({ user, id }) => start(user.id, id),
     'POST /api/games/:id/guess': ({ user, id, body }) => guess(user.id, id, body),
+    'POST /api/games/:id/reveal': ({ user, id }) => reveal(user.id, id),
     'POST /api/games/:id/skip': ({ user, id }) => skip(user.id, id),
     'POST /api/games/:id/chat': ({ user, id, body }) => say(user.id, id, body.text),
     'POST /api/games/:id/leave': ({ user, id }) => leave(user.id, id),
     'POST /api/games/:id/remove': ({ user, id, body }) => remove(user.id, id, body.player),
     'POST /api/games/:id/again': ({ user, id }) => again(user.id, id),
   };
-  return { routes, create, join, setWord, start, guess, skip, say, leave, remove, again, view, list, leaveAll, sweep };
+  return { routes, create, join, setWord, start, guess, reveal, skip, say, leave, remove, again, view, list, leaveAll, sweep };
 }

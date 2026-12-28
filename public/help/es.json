@@ -21,9 +21,10 @@
   "id": "modes",
   "title": "¿Qué modos hay?",
   "text": [
-   "Última palabra: en tu turno eliges una palabra de los demás y pruebas. Si encuentran la tuya, quedas fuera. Gana quien quede.",
-   "Puntos: igual, pero nadie queda fuera. Cada palabra encontrada da un punto. Cuando solo queda una palabra, la partida termina y esa palabra también da un punto a su dueño. Si hay empate, ganan varios.",
-   "Carrera: el juego elige una palabra y todos prueban a la vez. Ves las piedras de los demás, pero sus letras solo al final."
+   "Última palabra: en tu turno eliges una palabra de los demás y pruebas. Si encuentran la tuya, ya no puedes ganar, pero sigues adivinando. Gana la última palabra sin descubrir.",
+   "Puntos: igual, pero cuentan los puntos. Cada palabra encontrada da un punto. Cuando solo queda una palabra, la partida termina y esa palabra también da un punto a su dueño. Si hay empate, ganan varios.",
+   "Carrera: el juego elige una palabra y todos prueban a la vez. Ves las piedras de los demás, pero sus letras solo al final.",
+   "Cuando terminan «Última palabra» y «Puntos», todavía puedes buscar la última palabra con calma o pedir que se muestre. El resultado no cambia."
   ]
  },
  {
@@ -55,8 +56,8 @@
   "id": "see",
   "title": "¿Quién ve qué?",
   "text": [
-   "Nadie ve tu palabra secreta hasta que la encuentran o termina la partida. Se queda en el servidor.",
-   "Todos en la mesa ven los intentos, las piedras y el chat, también quien ya está fuera. Tus marcas en el teclado se quedan en tu navegador."
+   "Nadie ve tu palabra secreta hasta que la encuentran. Si queda al final, solo la ven quienes la encuentren después o pidan verla. Se queda en el servidor.",
+   "Todos en la mesa ven los intentos, las piedras y el chat. Tus marcas en el teclado se quedan en tu navegador."
   ]
  }
 ]

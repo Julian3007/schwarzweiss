@@ -21,9 +21,10 @@
   "id": "modes",
   "title": "Which modes are there?",
   "text": [
-   "Last word: on your turn, choose one of the others' words and guess. If your word is found, you are out. The last one left wins.",
-   "Points: the same, but nobody is out. Each word you find is a point. When only one word is left the game ends, and that word brings its owner a point too. With equal points, several people win.",
-   "Race: the game picks a word and everybody guesses at once. You see the others' stones, but their letters only at the end."
+   "Last word: on your turn, choose one of the others' words and guess. If your word is found you can no longer win, but you keep guessing. The last word nobody has found wins.",
+   "Points: the same, but points count. Each word you find is a point. When only one word is left the game ends, and that word brings its owner a point too. With equal points, several people win.",
+   "Race: the game picks a word and everybody guesses at once. You see the others' stones, but their letters only at the end.",
+   "After “Last word” and “Points” are over, you can still look for the last word at your own pace or have it shown. The result stays the same."
   ]
  },
  {
@@ -55,8 +56,8 @@
   "id": "see",
   "title": "Who sees what?",
   "text": [
-   "Nobody sees your secret word until it is found or the game ends. It stays on the server.",
-   "Everybody at the table sees guesses, stones and chat, also those who are out. Your marks on the keyboard stay in your browser."
+   "Nobody sees your secret word until it is found. If it is left at the end, only those see it who still find it or ask to be shown. It stays on the server.",
+   "Everybody at the table sees guesses, stones and chat. Your marks on the keyboard stay in your browser."
   ]
  }
 ]
