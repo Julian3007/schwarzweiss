@@ -111,10 +111,11 @@ export function createPusher({ db, keys, subject, fetch: post = fetch, now = Dat
  * Tells people that a game waits for them, unless they see it themselves: after a change it waits a moment, and says nothing if the
  * person has looked at the game since (looked()) or it no longer waits. Every occasion is told once.
  * occasion(userId, gameId): from games.mjs, { kind, key, mode, names } or null.
+ later(fn): runs it after that moment, returns how to call it off.
  */
-export function createNotifier({ db, push, occasion, delayMs = 20000, now = Date.now }) {
+export function createNotifier({ db, push, occasion, later = (fn) => { const timer = setTimeout(fn, 20000); timer.unref(); return () => clearTimeout(timer); }, now = Date.now }) {
   const told = new Map(); // "user game" → the occasion this person knows about
-  const timers = new Map();
+  const waiting = new Map(); // "user game" → calls the pending look off
   const know = (id, key) => { told.delete(id); told.set(id, key); if (told.size > 5000) told.delete(told.keys().next().value); };
   async function tell(userId, gameId) {
     const id = `${userId} ${gameId}`;
@@ -129,9 +130,9 @@ export function createNotifier({ db, push, occasion, delayMs = 20000, now = Date
     changed(userIds, gameId) {
       for (const userId of userIds) {
         const id = `${userId} ${gameId}`;
-        if (timers.has(id) || !phonesOf(db, userId, now()).length) continue;
-        const timer = setTimeout(() => { timers.delete(id); tell(userId, gameId).catch((err) => console.error('push:', err.message)); }, delayMs);
-        timer.unref(); timers.set(id, timer);
+        if (!phonesOf(db, userId, now()).length) continue;
+        waiting.get(id)?.(); // the moment starts anew with every change
+        waiting.set(id, later(() => { waiting.delete(id); return tell(userId, gameId).catch((err) => console.error('push:', err.message)); }));
       }
     },
     looked(userId, gameId) { const o = occasion(userId, gameId); if (o) know(`${userId} ${gameId}`, o.key); },

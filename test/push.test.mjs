@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
-import { setTimeout as wait } from 'node:timers/promises';
 import { readFileSync } from 'node:fs';
 import { allowedEndpoint, MODE } from '../server/push.mjs';
 import { startSchwarzweiss, PW, PW2 } from './helpers.mjs';
@@ -63,11 +62,11 @@ test('your turn: one message in your language with mode and names, no word in it
   await post('/me/lang', { lang: 'es' }, bob);
   await post(`/games/${id}/start`, {}, ada);
   await toBob();
-  await wait(120);
+  await x.later();
   assert.deepEqual(read(), [{ title: 'Schwarzweiß', body: 'Te toca: Última palabra con Ada', url: `#/game/${id}`, tag: `game-${id}` }]);
   assert.match(x.pushes[0].opts.headers.Authorization, /^vapid t=.+, k=/);
   await post(`/games/${id}/chat`, { text: 'geheim' }, ada); // something else happens in the same turn
-  await wait(120);
+  await x.later();
   assert.equal(x.pushes.length, 1);
 });
 
@@ -76,24 +75,24 @@ test('nothing while the game is open in front; a page in the background does not
   await post(`/games/${id}/start`, {}, ada);
   await toBob();
   await view(bob, '?look=1');
-  await wait(120);
+  await x.later();
   assert.equal(x.pushes.length, 0);
   x.t += 1000;
   const g = await view(bob);
   await post(`/games/${id}/guess`, { word: 'MOND', target: g.players.find((p) => p.name === 'Ada').id }, bob);
   await post(`/games/${id}/guess`, { word: 'MOND', target: g.me }, ada);
   await view(bob); // hidden
-  await wait(120);
+  await x.later();
   assert.equal(x.pushes.length, 1);
 });
 
 test('a race that starts, and the end of a game', async (t) => {
   const { ada, post, read, id, view, x } = await game(t, 'race');
   await post(`/games/${id}/start`, {}, ada);
-  await wait(120);
+  await x.later();
   const word = x.db.prepare('select word from games where id = ?').get(id).word;
   await post(`/games/${id}/guess`, { word }, ada);
-  await wait(120);
+  await x.later();
   assert.deepEqual(read().map((m) => m.body), ['The race is on: Race with Ada', 'The game is over: Race with Ada']);
   assert.equal((await view(ada)).status, 'done');
 });

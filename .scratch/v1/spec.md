@@ -26,7 +26,8 @@ Decided with Julian on 2026-12-27. Handover: `/srv/projects/Orga/handover-schwar
 1. Game core, live updates, page in de/en/es, help page, local demo with invented people.
 2. Shared sign-in, admin API, stats (from Informer/Fördertopf), account page, delete account. Security review. Built 2026-12-28; no KI rights, no push. A game link (`#join=`) opened before the approval is kept in the browser for a week.
 3. Deploy files, backup, release file for Himbeersche Main.
-4. Later: push "your turn", Hilfe & Feedback chat after the pilot in Fördertopf.
+4. Push "your turn": built 2026-12-28 on branch `push`, waits for Julian (after the first deploy, migration 4). Real phones not tested.
+5. Later: Hilfe & Feedback chat after the pilot in Fördertopf.
 
 ## Tests
 Scoring with repeated letters; every mode to its end; whose turn; leaving and skipping; no secret word in any answer to another player; strangers get 404 for private games; same keys in all languages; word lists fit their lengths.

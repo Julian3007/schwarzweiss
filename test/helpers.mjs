@@ -47,8 +47,10 @@ export async function startSchwarzweiss({ db = openDb(':memory:'), t = Date.UTC(
   const events = createEvents({ stillIn: (req) => x.auth.stillIn(req), beatMs: 30 });
   const vapid = generateVapidKeys();
   x.pushes = []; // { url, opts }: what would go to the push services; x.pushStatus: what they answer
+  x.pending = new Set(); // what the notifier wants to look at later; x.later(): that moment has come
+  x.later = async () => { const all = [...x.pending]; x.pending.clear(); for (const fn of all) await fn(); };
   const push = createPusher({ db, keys: vapid, subject: ORIGIN, now, fetch: async (url, opts) => { x.pushes.push({ url, opts }); return new Response(null, { status: x.pushStatus || 201 }); } });
-  const notifier = createNotifier({ db, push, now, delayMs: 40, occasion: (u, g) => x.games.occasion(u, g) });
+  const notifier = createNotifier({ db, push, now, later: (fn) => { x.pending.add(fn); return () => x.pending.delete(fn); }, occasion: (u, g) => x.games.occasion(u, g) });
   x.games = createGames({ db, now, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (u, g) => { events.changed(u, g); notifier.changed(u, g); } });
   x.access = createAccess({ db, origin: ORIGIN, send, notifyTo: 'boss@example.org', leaveGames: x.games.leaveAll, now, log });
   x.invitations = baueEinladungen({ db, link: (token) => `${ORIGIN}/#invitation=${token}`, adresse: checkAddress, stand: createStateOf(db, admins), sende: ({ an, url, name }) => send({ to: an, ...invitationMail(url, name) }), jetzt: now, log });
