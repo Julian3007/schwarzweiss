@@ -29,12 +29,19 @@ DIR=/srv/himbeersche/schwarzweiss
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.pi.yml"
 URL=https://schwarzweiss.fokus-pokus.com/api/health
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# The commit to deploy: deploy-all names the released one in DEPLOY_COMMIT, otherwise HEAD.
+REF="${DEPLOY_COMMIT:-HEAD}"
+if [ -n "${DEPLOY_COMMIT:-}" ]; then
+  if ! [[ "$REF" =~ ^[0-9a-f]{40}$ ]] || ! git -C "$HERE" cat-file -e "$REF^{commit}" 2>/dev/null; then
+    echo "DEPLOY_COMMIT is not the full id of a commit in this repository; nothing was changed."; exit 1
+  fi
+fi
 
-COMMIT="$(git -C "$HERE" rev-parse --short HEAD)"
+COMMIT="$(git -C "$HERE" rev-parse --short "$REF")"
 LABEL="vor-$(date +%Y-%m-%d)-$COMMIT"   # the state before this deploy
 
 if [ -n "$(git -C "$HERE" status --porcelain --untracked-files=no)" ]; then
-  echo "Note: there are uncommitted changes; they are NOT deployed (only HEAD $COMMIT is)."
+  echo "Note: there are uncommitted changes; they are NOT deployed (only commit $COMMIT is)."
 fi
 
 SOCK="$(mktemp -u /tmp/schwarzweiss-deploy.XXXXXX)"
@@ -52,7 +59,7 @@ $SSH "$HOST" "if docker inspect schwarzweiss > /dev/null 2>&1; then
 else echo '  first deploy: nothing to back up'; mkdir -p $DIR; fi"
 
 echo "== 2/4 unpack HEAD $COMMIT"
-git -C "$HERE" archive --format=tar HEAD | $SSH "$HOST" "tar --no-overwrite-dir -xf - -C $DIR"
+git -C "$HERE" archive --format=tar "$REF" | $SSH "$HOST" "tar --no-overwrite-dir -xf - -C $DIR"
 
 echo "== 3/4 modes, rebuild, restart"
 $SSH "$HOST" "cd $DIR && test -f .env || { echo '  .env is missing in $DIR (see .env.example); stopping.'; exit 1; }
