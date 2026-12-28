@@ -43,4 +43,4 @@ None. New packages: named and approved by Julian first.
 
 ### Deploy
 
-Not yet: the deploy files (package 3) come first. Settings: `.env.example`. Data in `DATA_DIR`: `schwarzweiss.db`, `identity.key` (key for the hashes of addresses; not in the backups) and `backups/` (one a day, 14 days).
+`./deploy.sh`, run by Julian, usually through `deploy-all`: like Informer, own container `schwarzweiss` (port 3014 inside the Docker network, no host port), database in the volume `schwarzweiss_schwarzweiss-data`, backup and rollback image before every deploy. Release file: `himbeersche/.scratch/deploy-alle/teile/schwarzweiss.md`. Settings: `.env.example`; deploy.sh stops without `ADMIN_API_TOKEN` and `SMTP_HOST`. The game runs on live updates: NPM must not buffer (the app sends `X-Accel-Buffering: no`), websocket support is not needed. Data in `DATA_DIR`: `schwarzweiss.db`, `identity.key` (key for the hashes of addresses; not in the backups) and `backups/` (one a day, 14 days; before each deploy, 30 days).

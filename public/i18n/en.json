@@ -202,7 +202,7 @@
  "account": "Account",
  "account.who": "Who sees what?",
  "account.stats": "The operator sees who uses Schwarzweiß and when someone was last active. The app doesn't show them your secret words or chats.",
- "account.kept": "Your name, address and chat messages are deleted. You leave the games that are still running. Your guesses and your secret word stay in the game for the others, without your name. After 14 days everything is gone from the backups too.",
+ "account.kept": "Your name, address and chat messages are deleted. You leave the games that are still running. Your guesses and your secret word stay in the game for the others, without your name. Backups can still hold it for a little over six months.",
  "account.delete": "Delete account",
  "account.sure": "Really delete it? This can't be undone.",
  "account.yes": "Yes, delete",

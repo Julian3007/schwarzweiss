@@ -1,0 +1,14 @@
+# Pi-only override: join NPM's Docker network so NPM can proxy to schwarzweiss:3014 by name.
+#   docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build
+# .env on the Pi (mode 600) holds the rest: see .env.example.
+services:
+  schwarzweiss:
+    environment:
+      - SCHWARZWEISS_ORIGIN=https://schwarzweiss.fokus-pokus.com
+    networks:
+      - npm-proxy
+
+networks:
+  npm-proxy:
+    external: true
+    name: nextcloud_nextcloud-network

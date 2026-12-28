@@ -1,0 +1,26 @@
+# Schwarzweiß: a word guessing game. Own compose project; data in the volume schwarzweiss_schwarzweiss-data.
+services:
+  schwarzweiss:
+    build: .
+    container_name: schwarzweiss
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TZ=Europe/Berlin
+      - APP_COMMIT=${APP_COMMIT:-}   # set by deploy.sh, for /api/stats
+      - HOST=0.0.0.0   # inside the container only: there is no host port, the proxy reaches 3014 over the Docker network
+    volumes:
+      - schwarzweiss-data:/data
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  schwarzweiss-data:

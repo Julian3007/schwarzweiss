@@ -202,7 +202,7 @@
  "account": "Cuenta",
  "account.who": "¿Quién ve qué?",
  "account.stats": "El operador ve quién usa Schwarzweiß y cuándo estuvo activa cada persona por última vez. La app no le muestra tus palabras secretas ni tus chats.",
- "account.kept": "Se borran tu nombre, tu dirección y tus mensajes del chat. Sales de las partidas en curso. Tus intentos y tu palabra secreta se quedan en la partida para los demás, sin tu nombre. A los 14 días tampoco queda nada en las copias de seguridad.",
+ "account.kept": "Se borran tu nombre, tu dirección y tus mensajes del chat. Sales de las partidas en curso. Tus intentos y tu palabra secreta se quedan en la partida para los demás, sin tu nombre. En las copias de seguridad puede quedar algo más de seis meses.",
  "account.delete": "Borrar la cuenta",
  "account.sure": "¿Borrarla de verdad? No se puede deshacer.",
  "account.yes": "Sí, borrar",
