@@ -14,7 +14,7 @@ export { HttpError };
 const PUBLIC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'public');
 // What anyone may load: the app's own code, styles and interface texts. Every other file in public/ needs an approved
 // session, so a new file with content is closed until someone lists it here.
-const OPEN_FILES = new Set(['index.html', 'app.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'fonts/dm-sans.woff2', 'fonts/dm-sans-ext.woff2',
+const OPEN_FILES = new Set(['index.html', 'app.js', 'access.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'fonts/dm-sans.woff2', 'fonts/dm-sans-ext.woff2',
   'i18n/de.json', 'i18n/en.json', 'i18n/es.json']);
 const MAX_BODY = 64 * 1024;
 const TYPES = {

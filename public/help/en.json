@@ -59,5 +59,14 @@
    "Nobody sees your secret word until it is found. If it is left at the end, only those see it who still find it or ask to be shown. It stays on the server.",
    "Everybody at the table sees guesses, stones and chat. Your marks on the keyboard stay in your browser."
   ]
+ },
+ {
+  "id": "account",
+  "title": "How do I get in, and what about my account?",
+  "text": [
+   "To play, ask for access on the start page with your e-mail address, a name and a password. Julian approves every person, then you get a mail. With a personal invitation you don't have to wait.",
+   "Forgot your password? On the start page we send you a code, then you choose a new one.",
+   "Under “Account” you change your password, sign out or delete your account."
+  ]
  }
 ]

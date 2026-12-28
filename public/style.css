@@ -276,3 +276,22 @@ aside { position: fixed; inset: auto 0 0; z-index: 5; max-height: 82dvh; display
   .scrim, .grip .icon, .chatkey { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } .rain { display: none; } }
+
+/* ---- getting in, the account ---- */
+.accesspage, .access { display: grid; gap: 1rem; }
+.accesspage h2 { font-size: 1.75rem; margin: 0; }
+.field { display: grid; gap: .35rem; font-weight: 700; }
+.field small { font-weight: 500; }
+textarea { font: inherit; color: inherit; width: 100%; padding: .75rem 1.125rem; border: 0; border-radius: 1.375rem; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); resize: vertical; }
+.access input { min-height: 3.25rem; font-weight: 500; }
+input[readonly] { color: var(--soft); }
+.code { font-size: 1.75rem !important; font-weight: 800 !important; letter-spacing: .3em; text-align: center; }
+.ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; }
+.ways .quiet { padding-inline: .25rem; }
+.wrong, .note { padding: .75rem 1.125rem; border-radius: 1.25rem; font-weight: 600; background: var(--slot); }
+.note + .access { margin-top: 1rem; }
+.accesspage .note + .access { margin-top: 0; }
+.wrong { background: var(--hot); color: #0a0a0b; }
+.mail { padding: 1rem 1.125rem; border-radius: 1.25rem; background: var(--card); display: grid; }
+pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; }
+section > .soft + button, section > .soft + .ask { margin-top: .75rem; }

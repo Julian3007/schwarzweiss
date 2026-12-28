@@ -24,7 +24,7 @@ Decided with Julian on 2026-12-27. Handover: `/srv/projects/Orga/handover-schwar
 
 ## Packages
 1. Game core, live updates, page in de/en/es, help page, local demo with invented people.
-2. Shared sign-in, admin API, stats (from Informer/Fördertopf), account page, delete account. Security review.
+2. Shared sign-in, admin API, stats (from Informer/Fördertopf), account page, delete account. Security review. Built 2026-12-28; no KI rights, no push. A game link (`#join=`) opened before the approval is kept in the browser for a week.
 3. Deploy files, backup, release file for Himbeersche Main.
 4. Later: push "your turn", Hilfe & Feedback chat after the pilot in Fördertopf.
 
