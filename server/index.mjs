@@ -19,6 +19,7 @@ import { statsRoute, TOKEN_MIN } from './stats.mjs';
 import { createDemo } from './demo.mjs';
 import { createEvents } from './events.mjs';
 import { createGames } from './games.mjs';
+import { createNotifier, createPusher, pushKeys, pushRoutes } from './push.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const env = process.env;
@@ -34,7 +35,11 @@ const demoOn = env.SCHWARZWEISS_DEMO === '1' && env.NODE_ENV !== 'production' &&
 const db = openDb(join(DATA_DIR, 'schwarzweiss.db'));
 let auth;
 const events = createEvents({ stillIn: (req) => auth.stillIn(req) });
-const games = createGames({ db, changed: events.changed, lobbyChanged: events.lobbyChanged });
+// Notifications: the push services see this app's address and an encrypted message.
+const vapid = pushKeys(DATA_DIR);
+const push = createPusher({ db, keys: vapid, subject: local ? 'https://schwarzweiss.fokus-pokus.com' : ORIGIN });
+const notifier = createNotifier({ db, push, occasion: (user, game) => games.occasion(user, game) });
+const games = createGames({ db, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (users, game) => { events.changed(users, game); notifier.changed(users, game); } });
 
 // Mail (SMTP_*, MAIL_FROM); without it only Nextcloud leads in. The demo keeps its mails to itself.
 const demo = demoOn ? createDemo({ db }) : null;
@@ -77,7 +82,7 @@ setInterval(() => access.sendDaily().catch((err) => console.error('access: summa
 
 const server = createServer(createApp({
   db, origin: ORIGIN, trustedProxies: TRUSTED, adminApi, sessionUser: auth.sessionUser, waiting: auth.waiting, open: [...auth.open, 'GET /api/stats'],
-  routes: { ...auth.routes, ...events.routes, ...games.routes, 'GET /api/stats': stats },
+  routes: { ...auth.routes, ...events.routes, ...games.routes, ...pushRoutes({ db, publicKey: vapid.publicKey, push, sessionHash: auth.sessionHash }), 'GET /api/stats': stats },
 }));
 server.listen(PORT, HOST, () => console.log(`schwarzweiss on ${HOST}:${PORT} for ${ORIGIN}${demo ? ' (demo)' : ''}`));
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { events.closeAll(); server.close(() => { db.close(); process.exit(0); }); server.closeIdleConnections(); });

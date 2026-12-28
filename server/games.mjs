@@ -18,8 +18,9 @@ const CHAT_MAX = 300, CHAT_KEPT = 200;
 const fail = (status, code) => { throw new HttpError(status, code); };
 const whole = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 
-/** changed(userIds, gameId): these people should load the game again. lobbyChanged(): the list of open games is different. */
-export function createGames({ db, now = Date.now, changed = () => {}, lobbyChanged = () => {}, random = randomInt }) {
+/** changed(userIds, gameId): these people should load the game again. lobbyChanged(): the list of open games is different.
+ *  looked(userId, gameId): this person has the game open in front of them. */
+export function createGames({ db, now = Date.now, changed = () => {}, lobbyChanged = () => {}, looked = () => {}, random = randomInt }) {
   const gameRow = (id) => db.prepare('select * from games where id = ?').get(id);
   const playersOf = (id) => db.prepare('select p.*, u.name from players p left join users u on u.id = p.user_id where p.game_id = ? order by p.seat').all(id);
 
@@ -299,6 +300,20 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     return { mine: my.sort((a, b) => rank(a) - rank(b)), open };
   }
 
+  /** Why a notification would make sense for this person now (push.mjs). key: the same as long as it is the same occasion. */
+  function occasion(userId, id) {
+    const game = gameRow(id);
+    const players = game ? playersOf(id) : [];
+    const me = players.find((p) => p.user_id === userId);
+    if (!me || (me.gone && game.status !== 'done')) return null;
+    const names = players.filter((p) => p.id !== me.id && !p.gone && p.name).map((p) => p.name);
+    const o = (kind, key = kind) => ({ kind, key, mode: game.mode, names });
+    if (game.status === 'done') return me.gone ? null : o('over');
+    if (game.status === 'lobby') return game.mode !== 'race' && me.word && card(game, userId).todo ? o('ready') : null;
+    if (game.mode === 'race') return o('race');
+    return game.turn === me.id ? o('turn', `turn-${game.turn_since}`) : null;
+  }
+
   /** Before an account is deleted: out of every game, so that nobody waits for it. */
   function leaveAll(userId) {
     for (const { id } of db.prepare("select g.id from games g join players p on p.game_id = g.id where p.user_id = ? and p.gone = 0 and g.status != 'done'").all(userId)) leave(userId, id);
@@ -311,7 +326,11 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     'GET /api/games': ({ user }) => list(user.id),
     'POST /api/games': ({ user, body }) => create(user.id, body),
     'POST /api/join': ({ user, body }) => join(user.id, { code: body.code ?? null }),
-    'GET /api/games/:id': ({ user, id }) => view(user.id, id),
+    'GET /api/games/:id': ({ req, user, id }) => {
+      const out = view(user.id, id);
+      if (req.url.endsWith('?look=1')) looked(user.id, id); // the page is in front, not in the background
+      return out;
+    },
     'POST /api/games/:id/join': ({ user, id }) => join(user.id, { id }),
     'POST /api/games/:id/word': ({ user, id, body }) => setWord(user.id, id, body.word),
     'POST /api/games/:id/start': ({ user, id }) => start(user.id, id),
@@ -323,5 +342,5 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     'POST /api/games/:id/remove': ({ user, id, body }) => remove(user.id, id, body.player),
     'POST /api/games/:id/again': ({ user, id }) => again(user.id, id),
   };
-  return { routes, create, join, setWord, start, guess, reveal, skip, say, leave, remove, again, view, list, leaveAll, sweep };
+  return { routes, create, join, setWord, start, guess, reveal, skip, say, leave, remove, again, view, list, occasion, leaveAll, sweep };
 }

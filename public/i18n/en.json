@@ -213,5 +213,22 @@
  "invitation.inside": "You are already signed in.",
  "demo.mails": "Demo: mailbox",
  "demo.mails.about": "The demo sends no mail. Try the sign-in above with an invented address; the codes appear here.",
- "demo.approve": "Approve {email}"
+ "demo.approve": "Approve {email}",
+ "push.title": "Notifications",
+ "push.ask": "Shall we tell you when it's your turn?",
+ "push.about": "This device tells you when it's your turn, a race starts or a game is over, but not while you have the game open in front of you.",
+ "push.yes": "Yes, please",
+ "push.no": "No, thanks",
+ "push.on": "Turn on",
+ "push.off": "Turn off",
+ "push.isOn": "Notifications are on for this device.",
+ "push.denied": "Your browser doesn't allow notifications for Schwarzweiß. You can change that in its settings.",
+ "push.failed": "That didn't work. Try again.",
+ "push.apple": "On iPhone and iPad this works once Schwarzweiß is on the home screen: in Safari tap “Share”, then “Add to Home Screen”, and open the app from there.",
+ "push.unable": "This browser can't receive notifications.",
+ "push.test": "Send a test message",
+ "push.sent": "On its way. It should appear in a moment.",
+ "push.none": "No device took it. Turn notifications off and on again.",
+ "err:push": "Schwarzweiß doesn't know this notification service.",
+ "err:push-tests": "At most three test messages an hour."
 }

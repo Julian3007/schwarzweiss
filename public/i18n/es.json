@@ -213,5 +213,22 @@
  "invitation.inside": "Ya has entrado.",
  "demo.mails": "Demo: buzón",
  "demo.mails.about": "La demo no envía correos. Prueba el acceso de arriba con una dirección inventada; los códigos aparecen aquí.",
- "demo.approve": "Aprobar {email}"
+ "demo.approve": "Aprobar {email}",
+ "push.title": "Notificaciones",
+ "push.ask": "¿Te avisamos cuando te toque?",
+ "push.about": "Este dispositivo te avisa cuando te toca, empieza una carrera o termina una partida, pero no mientras tengas la partida abierta delante.",
+ "push.yes": "Sí, por favor",
+ "push.no": "No, gracias",
+ "push.on": "Activar",
+ "push.off": "Desactivar",
+ "push.isOn": "Las notificaciones están activadas en este dispositivo.",
+ "push.denied": "Tu navegador no permite notificaciones de Schwarzweiß. Puedes cambiarlo en sus ajustes.",
+ "push.failed": "No ha funcionado. Inténtalo otra vez.",
+ "push.apple": "En iPhone y iPad funciona cuando Schwarzweiß está en la pantalla de inicio: en Safari toca «Compartir», luego «Añadir a pantalla de inicio», y abre la app desde ahí.",
+ "push.unable": "Este navegador no puede recibir notificaciones.",
+ "push.test": "Enviar un mensaje de prueba",
+ "push.sent": "En camino. Debería aparecer enseguida.",
+ "push.none": "Ningún dispositivo lo ha aceptado. Desactiva las notificaciones y actívalas de nuevo.",
+ "err:push": "Schwarzweiß no conoce este servicio de notificaciones.",
+ "err:push-tests": "Como máximo tres mensajes de prueba por hora."
 }

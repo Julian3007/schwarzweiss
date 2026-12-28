@@ -44,6 +44,15 @@
   ]
  },
  {
+  "id": "push",
+  "title": "¿Cómo sé que me toca?",
+  "text": [
+   "En la página de inicio la app pregunta una vez si quieres que te avise. Lo activas y desactivas en «Cuenta», en cada dispositivo por separado. Al salir se acaba.",
+   "En iPhone y iPad, Schwarzweiß tiene que estar en la pantalla de inicio: en Safari «Compartir» y luego «Añadir a pantalla de inicio».",
+   "El mensaje dice el tipo de partida y los nombres de la mesa, nunca una palabra. Viaja cifrado por el servicio de tu navegador, por ejemplo Google o Apple."
+  ]
+ },
+ {
   "id": "wait",
   "title": "Alguien no juega. ¿Qué hago?",
   "text": [

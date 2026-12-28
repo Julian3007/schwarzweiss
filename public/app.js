@@ -1,6 +1,7 @@
 // The page: no framework, no build step. Every text from people goes in as text, never as HTML (h() only makes text nodes).
 import { t, lang, setLang, firstLang, LANGS } from './i18n.js';
 import { createAccess } from './access.js';
+import { createPush } from './push.js';
 
 const S = { user: null, ways: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, on: false, fresh: {}, seen: {}, partied: {} };
 const root = document.getElementById('app');
@@ -67,7 +68,7 @@ async function whoAmI() {
     if (S.user && S.user.id !== me.user?.id) clear();
     S.user = me.user; S.ways = me.ways || null; S.offline = false;
   } catch { S.offline = true; render(); setTimeout(whoAmI, 4000); return; }
-  if (approved()) startStream();
+  if (approved()) { startStream(); push.load(); }
   await enter();
   if (S.ways?.demo) access.loadDemo();
 }
@@ -79,6 +80,7 @@ function clear() {
   Object.assign(S, { user: null, list: null, game: null, drafts: {}, settings: null, open: {}, seen: {}, fresh: {}, partied: {}, on: false, sheet: false, target: null });
 }
 async function left() {
+  await push.forget();
   clear();
   history.replaceState(null, '', '#/');
   await whoAmI();
@@ -129,7 +131,7 @@ async function refresh() {
   const n = ++asked;
   try {
     if (id) {
-      const game = await api('GET', `/games/${id}`);
+      const game = await api('GET', `/games/${id}${document.hidden ? '' : '?look=1'}`);
       if (n !== asked || route().id !== id) return; // a newer answer is on its way
       noteFresh(S.game, game);
       if (S.on && !game.after) { S.on = false; if (S.game?.after && game.guesses.at(-1)?.by === game.me && game.guesses.at(-1).black === game.length) toast(t('after.found')); }
@@ -258,7 +260,9 @@ const hero = (small) => h('div', { class: `hero${small ? ' small' : ''}` },
   h('h1', { 'aria-label': t('app') }, h('span', { 'aria-hidden': 'true' }, t('lead1')), h('span', { 'aria-hidden': 'true' }, t('lead2'))), h('i', { class: 'eclipse', 'aria-hidden': 'true' }));
 
 // ---- pages ----
-const access = createAccess({ h, api, button, avatar, S, render, whoAmI, left });
+const push = createPush({ h, api, button, S, render, toast });
+navigator.serviceWorker?.addEventListener('message', (e) => { if (/^#\/[\w/]*$/.test(e.data?.go)) go(e.data.go); }); // a notification was tapped
+const access = createAccess({ push, h, api, button, avatar, S, render, whoAmI, left });
 function signInPage() {
   const first = !S.user && access.step === 'signin';
   return [hero(!first), h('main', { class: 'page' }, first && h('p', { class: 'lead' }, t('sub')), S.user ? access.waiting() : access.signIn(), languages())];
@@ -283,6 +287,7 @@ function homePage() {
     h('a', { class: 'button main big', href: '#/new', 'data-key': 'new' }, t('new')),
     l && h('section', {}, h('h2', {}, t('mine')),
       l.mine.length ? h('ul', { class: 'cards' }, l.mine.map((g) => gameCard(g))) : h('p', { class: 'soft' }, t('mine.none'))),
+    l && l.mine.some((g) => g.status !== 'done') && push.offer(),
     l && fold('open', t('open'), h('span', { class: 'count' }, String(l.open.length)), l.open.length ? h('ul', { class: 'cards' }, l.open.map((g) => gameCard(g, true))) : h('p', { class: 'soft' }, t('open.none'))),
     h('footer', {}, h('a', { href: '#/help', class: 'button' }, t('help')), languages(), h('a', { href: '#/account', class: 'button quiet' }, `${t('account')} (${S.user.name})`)))];
 }

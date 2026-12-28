@@ -295,3 +295,5 @@ input[readonly] { color: var(--soft); }
 .mail { padding: 1rem 1.125rem; border-radius: 1.25rem; background: var(--card); display: grid; }
 pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; }
 section > .soft + button, section > .soft + .ask { margin-top: .75rem; }
+.answers { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+.offer { justify-items: start; padding: 1.25rem 1.125rem; gap: .25rem; }

@@ -44,6 +44,15 @@
   ]
  },
  {
+  "id": "push",
+  "title": "Wie erfahre ich, dass ich dran bin?",
+  "text": [
+   "Auf der Startseite fragt die App einmal, ob sie sich melden soll. Ein- und ausschalten kannst du das unter „Konto“, für jedes Gerät einzeln. Beim Abmelden hört es auf.",
+   "Auf iPhone und iPad muss Schwarzweiß dafür auf dem Home-Bildschirm liegen: in Safari „Teilen“, dann „Zum Home-Bildschirm“.",
+   "In der Nachricht stehen die Spielart und die Namen am Tisch, nie ein Wort. Sie läuft verschlüsselt über den Dienst deines Browsers, zum Beispiel Google oder Apple."
+  ]
+ },
+ {
   "id": "wait",
   "title": "Jemand zieht nicht. Was nun?",
   "text": [

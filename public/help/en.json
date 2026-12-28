@@ -44,6 +44,15 @@
   ]
  },
  {
+  "id": "push",
+  "title": "How do I know that it's my turn?",
+  "text": [
+   "On the start page the app asks once whether it should tell you. You can turn it on and off under “Account”, for each device on its own. It stops when you sign out.",
+   "On iPhone and iPad Schwarzweiß has to be on the home screen for this: in Safari “Share”, then “Add to Home Screen”.",
+   "The message names the kind of game and the people at the table, never a word. It travels encrypted through your browser's service, for example Google or Apple."
+  ]
+ },
+ {
   "id": "wait",
   "title": "Somebody is not moving. What now?",
   "text": [

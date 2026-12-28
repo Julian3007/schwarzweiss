@@ -15,6 +15,7 @@ import { checkAddress } from '../server/mailer.mjs';
 import { networkOf } from '../server/proxy.mjs';
 import { createEvents } from '../server/events.mjs';
 import { createGames } from '../server/games.mjs';
+import { createNotifier, createPusher, generateVapidKeys, pushRoutes } from '../server/push.mjs';
 
 export const ORIGIN = 'http://sw.test';
 
@@ -44,7 +45,11 @@ export async function startSchwarzweiss({ db = openDb(':memory:'), t = Date.UTC(
   const admins = ['admin@example.org', 'Julian'];
   const send = async (m) => { if (x.broken) throw Object.assign(new Error('x'), { step: 'connect', code: 0 }); x.mails.push(m); };
   const events = createEvents({ stillIn: (req) => x.auth.stillIn(req), beatMs: 30 });
-  x.games = createGames({ db, now, changed: events.changed, lobbyChanged: events.lobbyChanged });
+  const vapid = generateVapidKeys();
+  x.pushes = []; // { url, opts }: what would go to the push services; x.pushStatus: what they answer
+  const push = createPusher({ db, keys: vapid, subject: ORIGIN, now, fetch: async (url, opts) => { x.pushes.push({ url, opts }); return new Response(null, { status: x.pushStatus || 201 }); } });
+  const notifier = createNotifier({ db, push, now, delayMs: 40, occasion: (u, g) => x.games.occasion(u, g) });
+  x.games = createGames({ db, now, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (u, g) => { events.changed(u, g); notifier.changed(u, g); } });
   x.access = createAccess({ db, origin: ORIGIN, send, notifyTo: 'boss@example.org', leaveGames: x.games.leaveAll, now, log });
   x.invitations = baueEinladungen({ db, link: (token) => `${ORIGIN}/#invitation=${token}`, adresse: checkAddress, stand: createStateOf(db, admins), sende: ({ an, url, name }) => send({ to: an, ...invitationMail(url, name) }), jetzt: now, log });
   const mail = createMailSignIn({ db, origin: ORIGIN, send, admins, invitations: x.invitations, passwords, now, log });
@@ -52,7 +57,7 @@ export async function startSchwarzweiss({ db = openDb(':memory:'), t = Date.UTC(
   const adminApi = baueAdminApi({ db, token: adminToken, statsToken: STATS, app: 'schwarzweiss', rights: [], netz: networkOf, jetzt: now, einladungen: x.invitations,
     konten: createAdminAccounts({ db, access: x.access, isAdmin: createIsAdmin(db, admins), leaveGames: x.games.leaveAll, now }) });
   const app = await startApp(createApp({ db, origin: ORIGIN, trustedProxies, now, adminApi, waiting: x.auth.waiting, sessionUser: x.auth.sessionUser, open: [...x.auth.open, 'GET /api/stats'],
-    routes: { ...x.auth.routes, ...events.routes, ...x.games.routes, 'GET /api/secret': () => ({ secret: 1 }), 'POST /api/slow': () => { x.slow++; }, 'GET /api/stats': statsRoute({ db, token: STATS, now }) } }));
+    routes: { ...x.auth.routes, ...events.routes, ...x.games.routes, ...pushRoutes({ db, publicKey: vapid.publicKey, push, sessionHash: x.auth.sessionHash }), 'GET /api/secret': () => ({ secret: 1 }), 'POST /api/slow': () => { x.slow++; }, 'GET /api/stats': statsRoute({ db, token: STATS, now }) } }));
   x.base = app.base;
   x.request = app.request;
   x.close = () => { events.closeAll(); return app.close(); };

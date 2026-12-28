@@ -213,5 +213,22 @@
  "invitation.inside": "Du bist schon angemeldet.",
  "demo.mails": "Demo: Postfach",
  "demo.mails.about": "In der Demo geht keine Mail hinaus. Probier die Anmeldung oben mit einer erfundenen Adresse aus, die Codes stehen hier.",
- "demo.approve": "{email} freigeben"
+ "demo.approve": "{email} freigeben",
+ "push.title": "Benachrichtigungen",
+ "push.ask": "Sollen wir uns melden, wenn du dran bist?",
+ "push.about": "Dieses Gerät meldet sich, wenn du dran bist, ein Rennen beginnt oder ein Spiel zu Ende ist, aber nicht, solange du das Spiel offen vor dir hast.",
+ "push.yes": "Ja, gern",
+ "push.no": "Nein danke",
+ "push.on": "Einschalten",
+ "push.off": "Ausschalten",
+ "push.isOn": "Benachrichtigungen sind auf diesem Gerät eingeschaltet.",
+ "push.denied": "Dein Browser erlaubt für Schwarzweiß keine Benachrichtigungen. Das änderst du in seinen Einstellungen.",
+ "push.failed": "Das hat nicht geklappt. Versuch es noch einmal.",
+ "push.apple": "Auf iPhone und iPad geht das, sobald Schwarzweiß auf dem Home-Bildschirm liegt: in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“, und die App von dort öffnen.",
+ "push.unable": "Dieser Browser kann keine Benachrichtigungen empfangen.",
+ "push.test": "Testnachricht schicken",
+ "push.sent": "Unterwegs. Sie sollte gleich erscheinen.",
+ "push.none": "Kein Gerät hat sie angenommen. Schalte die Benachrichtigungen aus und wieder ein.",
+ "err:push": "Diesen Benachrichtigungsdienst kennt Schwarzweiß nicht.",
+ "err:push-tests": "Höchstens drei Testnachrichten in der Stunde."
 }

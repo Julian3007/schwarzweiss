@@ -1,0 +1,141 @@
+// Notifications: who gets one, when, and what it says.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createECDH, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
+import { readFileSync } from 'node:fs';
+import { allowedEndpoint, MODE } from '../server/push.mjs';
+import { startSchwarzweiss, PW, PW2 } from './helpers.mjs';
+
+const b64u = (b) => Buffer.from(b).toString('base64url');
+
+// The phone's side of RFC 8291, to check what the server sends.
+function decrypt(body, uaPrivate, uaPublic, auth) {
+  const salt = body.subarray(0, 16);
+  const idlen = body[20];
+  const asPublic = body.subarray(21, 21 + idlen);
+  const ecdh = createECDH('prime256v1');
+  ecdh.setPrivateKey(uaPrivate);
+  const shared = ecdh.computeSecret(asPublic);
+  const ikm = Buffer.from(hkdfSync('sha256', shared, auth, Buffer.concat([Buffer.from('WebPush: info\0'), uaPublic, asPublic]), 32));
+  const cek = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
+  const nonce = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
+  const data = body.subarray(21 + idlen);
+  const d = createDecipheriv('aes-128-gcm', cek, nonce);
+  d.setAuthTag(data.subarray(data.length - 16));
+  const plain = Buffer.concat([d.update(data.subarray(0, data.length - 16)), d.final()]);
+  return plain.subarray(0, plain.lastIndexOf(2)).toString();
+}
+
+function phone() {
+  const ua = createECDH('prime256v1');
+  ua.generateKeys();
+  const auth = randomBytes(16);
+  return { ua, auth, sub: { endpoint: `https://fcm.googleapis.com/fcm/send/${randomBytes(8).toString('hex')}`, keys: { p256dh: b64u(ua.getPublicKey()), auth: b64u(auth) } } };
+}
+
+test('only the big push services as endpoints', () => {
+  assert.ok(allowedEndpoint('https://fcm.googleapis.com/fcm/send/abc'));
+  assert.ok(allowedEndpoint('https://web.push.apple.com/abc'));
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://10.0.0.1/x', 'https://nextcloud/x', 'https://fcm.googleapis.com:8443/x', 'https://evil.com/fcm.googleapis.com']) assert.equal(allowedEndpoint(bad), false, bad);
+});
+
+/** Ada and Bob in a game of "last" that has begun, Bob with a phone. */
+async function game(t, mode = 'last') {
+  const x = await startSchwarzweiss();
+  t.after(() => x.close());
+  const [ada, bob] = [await x.member('ada@example.org', 'Ada'), await x.member('bob@example.org', 'Bob')];
+  const ph = phone();
+  const post = async (path, body, cookie) => { const r = await x.post(`/api${path}`, body, { cookie }); assert.equal(r.status, 200, `${path} ${JSON.stringify(r.body)}`); return r.body; };
+  const read = () => x.pushes.map((p) => JSON.parse(decrypt(p.opts.body, ph.ua.getPrivateKey(), ph.ua.getPublicKey(), ph.auth)));
+  const { id } = await post('/games', { mode, length: 4, max: 3, open: true, lang: 'de' }, ada);
+  await post(`/games/${id}/join`, {}, bob);
+  if (mode !== 'race') { await post(`/games/${id}/word`, { word: 'HAUS' }, ada); await post(`/games/${id}/word`, { word: 'BROT' }, bob); }
+  await post('/push', { subscription: ph.sub }, bob);
+  const view = async (cookie, look = '') => (await x.call('GET', `/api/games/${id}${look}`, { cookie })).body;
+  /** Until it is Bob's turn. */
+  const toBob = async () => { const g = await view(bob); if (g.turn !== g.me) await post(`/games/${id}/guess`, { word: 'MOND', target: g.me }, ada); };
+  return { x, ada, bob, ph, post, read, id, view, toBob };
+}
+
+test('your turn: one message in your language with mode and names, no word in it; nothing for whoever has no phone', async (t) => {
+  const { x, ada, bob, post, read, id, toBob } = await game(t);
+  await post('/me/lang', { lang: 'es' }, bob);
+  await post(`/games/${id}/start`, {}, ada);
+  await toBob();
+  await wait(120);
+  assert.deepEqual(read(), [{ title: 'Schwarzweiß', body: 'Te toca: Última palabra con Ada', url: `#/game/${id}`, tag: `game-${id}` }]);
+  assert.match(x.pushes[0].opts.headers.Authorization, /^vapid t=.+, k=/);
+  await post(`/games/${id}/chat`, { text: 'geheim' }, ada); // something else happens in the same turn
+  await wait(120);
+  assert.equal(x.pushes.length, 1);
+});
+
+test('nothing while the game is open in front; a page in the background does not count', async (t) => {
+  const { x, ada, bob, post, id, view, toBob } = await game(t);
+  await post(`/games/${id}/start`, {}, ada);
+  await toBob();
+  await view(bob, '?look=1');
+  await wait(120);
+  assert.equal(x.pushes.length, 0);
+  x.t += 1000;
+  const g = await view(bob);
+  await post(`/games/${id}/guess`, { word: 'MOND', target: g.players.find((p) => p.name === 'Ada').id }, bob);
+  await post(`/games/${id}/guess`, { word: 'MOND', target: g.me }, ada);
+  await view(bob); // hidden
+  await wait(120);
+  assert.equal(x.pushes.length, 1);
+});
+
+test('a race that starts, and the end of a game', async (t) => {
+  const { ada, post, read, id, view, x } = await game(t, 'race');
+  await post(`/games/${id}/start`, {}, ada);
+  await wait(120);
+  const word = x.db.prepare('select word from games where id = ?').get(id).word;
+  await post(`/games/${id}/guess`, { word }, ada);
+  await wait(120);
+  assert.deepEqual(read().map((m) => m.body), ['The race is on: Race with Ada', 'The game is over: Race with Ada']);
+  assert.equal((await view(ada)).status, 'done');
+});
+
+test('signing out, a block, a new password and deleting the account end the notifications', async (t) => {
+  const { x, bob, ph, post } = await game(t);
+  const n = () => x.db.prepare('select count(*) n from push_subs').get().n;
+  assert.equal(n(), 1);
+  await post('/logout', {}, bob);
+  assert.equal(n(), 0);
+  const again = async () => { const { cookie } = await x.signIn('bob@example.org'); await post('/push', { subscription: ph.sub }, cookie); assert.equal(n(), 1); return cookie; };
+  await again();
+  await x.decide('bob@example.org', 'blocked');
+  assert.equal(n(), 0);
+  await x.decide('bob@example.org', 'approved');
+  await again();
+  const other = (await x.signIn('bob@example.org')).cookie;
+  await post('/mail/change', { old: PW, password: PW2 }, other);
+  assert.equal(n(), 0);
+  await post('/push', { subscription: ph.sub }, other);
+  await post('/account/delete', {}, other);
+  assert.equal(n(), 0);
+});
+
+test('a phone belongs to whoever signed in last; one that is gone is removed; bad addresses are refused; three tests an hour', async (t) => {
+  const { x, ada, bob, ph, post } = await game(t);
+  const on = async (cookie) => (await x.call('GET', '/api/push', { cookie })).body.on;
+  await post('/push', { subscription: ph.sub }, ada);
+  assert.deepEqual([await on(ada), await on(bob)], [true, false]);
+  assert.equal((await post('/push/test', {}, ada)).sent, 1);
+  x.pushStatus = 410;
+  assert.equal((await post('/push/test', {}, ada)).sent, 0);
+  assert.equal(await on(ada), false);
+  await post('/push/test', {}, ada);
+  assert.equal((await x.post('/api/push/test', {}, { cookie: ada })).status, 429);
+  for (const sub of [undefined, { ...ph.sub, endpoint: 'https://192.168.0.1/x' }, { ...ph.sub, keys: { p256dh: 'x', auth: 'y' } }]) assert.equal((await x.post('/api/push', { subscription: sub }, { cookie: ada })).status, 400);
+  assert.equal((await x.call('GET', '/api/push')).status, 401);
+});
+
+test('the messages use the same names of the modes as the page', () => {
+  for (const l of ['de', 'en', 'es']) {
+    const page = JSON.parse(readFileSync(new URL(`../public/i18n/${l}.json`, import.meta.url)));
+    for (const m of ['last', 'points', 'race']) assert.equal(MODE[l][m], page[`mode:${m}`]);
+  }
+});

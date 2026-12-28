@@ -64,6 +64,9 @@ const MIGRATIONS = [`
   create table use_counts (day text not null, key text not null, n integer not null, primary key (day, key)); -- day '': since the start
   ${ADMIN_API_SQL}
   ${EINLADUNG_SQL}
+`, `
+  -- Notifications: one phone per session, gone with it.
+  create table push_subs (session text primary key references sessions(token_hash) on delete cascade, endpoint text not null unique, p256dh text not null, auth text not null, created_at integer not null);
 `];
 
 /** The key for hashes of addresses: in a file of its own beside the database, so that a copy of the database can't be searched for them. */

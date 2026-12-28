@@ -42,9 +42,9 @@ test('texts: the same keys in all languages, none empty, every key in the code e
   for (const x of [de, en, es]) for (const [k, v] of Object.entries(x)) assert.ok(v.trim(), k);
   const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k in de) for (const x of [en, es]) assert.equal(holes(x[k]), holes(de[k]), k);
-  const code = ['app', 'access'].map((f) => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8')).join('');
+  const code = ['app', 'access', 'push'].map((f) => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8')).join('');
   for (const [, k] of code.matchAll(/\bt\('([^']+)'/g)) assert.ok(k in de, `text ${k}`);
-  const server = ['games', 'app', 'demo', 'accounts', 'access', 'auth-routes', 'mail-signin'].map((f) => readFileSync(new URL(`../server/${f}.mjs`, import.meta.url), 'utf8')).join('');
+  const server = ['games', 'app', 'demo', 'accounts', 'access', 'auth-routes', 'mail-signin', 'push'].map((f) => readFileSync(new URL(`../server/${f}.mjs`, import.meta.url), 'utf8')).join('');
   for (const [, k] of server.matchAll(/(?:fail|HttpError)\(\d+, '([^']+)'/g)) assert.ok(`err:${k}` in de, `error ${k}`);
   for (const [, k] of server.matchAll(/'passwort-\w+': '([^']+)'/g)) assert.ok(`err:${k}` in de, `error ${k}`);
   for (const [, k] of server.matchAll(/#nc=([\w-]+)/g)) assert.ok(`nc.${k}` in de, `nc.${k}`);

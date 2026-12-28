@@ -3,7 +3,7 @@
 import { t, lang } from './i18n.js';
 
 /** whoAmI(): looks again who is signed in. left(): the account is gone or signed out; clears this browser. */
-export function createAccess({ h, api, button, avatar, S, render, whoAmI, left }) {
+export function createAccess({ push, h, api, button, avatar, S, render, whoAmI, left }) {
   let A;
   let run = 0; // grows with every change of the step: an answer that comes too late changes nothing
   const reset = (step = 'signin', more = {}) => { run++; A = { step, v: { email: A?.v.email || '' }, error: '', note: '', busy: false, ...more }; };
@@ -152,6 +152,7 @@ export function createAccess({ h, api, button, avatar, S, render, whoAmI, left }
           await api('POST', '/mail/change', { old: A.v.old, password: A.v.password });
           Object.assign(A.v, { old: '', password: '' }); A.note = 'password.saved';
         })),
+      push.settings(),
       h('section', {}, h('h2', {}, t('account.who')), h('p', { class: 'soft' }, t('account.stats'))),
       remove()],
   };

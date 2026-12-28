@@ -23,7 +23,7 @@ const cookieValue = (req, name) => (req.headers.cookie || '').match(new RegExp(`
  * demo: from createDemo(), or null: a sign-in without password for the local demo; only on http://localhost or 127.0.0.1.
  * mail: from createMailSignIn(), or null (no SMTP: no e-mail sign-in). access: from createAccess(), or null (tests).
  * admins: Nextcloud ids (any case) or proven e-mail addresses who are approved at once.
- * Returns { routes, open, waiting, sessionUser } for createApp(), and stillIn(req) for the event stream.
+ * Returns { routes, open, waiting, sessionUser } for createApp(), stillIn(req) for the event stream and sessionHash(req) for push.mjs.
  */
 export function createAuth({ db, origin, nextcloud = null, mail = null, access = null, demo = null, admins = [], limit = {}, now = Date.now }) {
   const demoOn = !!demo && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -194,6 +194,7 @@ export function createAuth({ db, origin, nextcloud = null, mail = null, access =
       if (user.access === 'approved' && activeOn.get(user.id) !== day) { markActive(db, user.id, now()); activeOn.set(user.id, day); }
       return user;
     },
+    sessionHash: keep,
     /** For the event stream: still an approved session? Leaves no trace, so an open page is no activity. */
     stillIn: (req) => { const user = peekSession(db, cookieValue(req, COOKIE), now()); return user?.access === 'approved' ? user : null; },
   };
