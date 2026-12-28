@@ -203,8 +203,9 @@ test('the event stream needs an approved session and ends when the person is blo
   const stream = await x.request('GET', '/api/events', { cookie: waits.cookie });
   assert.equal(stream.status, 200);
   await x.decide('ada@example.org', 'blocked');
-  x.post('/api/games', { mode: 'last', length: 4, max: 3, open: true, lang: 'de' }, { cookie: admin }); // tells every stream about the lobby
+  const posted = x.post('/api/games', { mode: 'last', length: 4, max: 3, open: true, lang: 'de' }, { cookie: admin }); // tells every stream about the lobby
   let text = '';
   for await (const c of stream.body) text += Buffer.from(c).toString(); // ends by itself
   assert.doesNotMatch(text, /data:/);
+  assert.equal((await posted).status, 200);
 });
