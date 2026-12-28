@@ -74,7 +74,7 @@ export function endAllSessions(db, userId) {
 export const identityHash = (db, kind, id) => createHmac('sha256', db.identityKey).update(`${kind}\n${id}`).digest('hex');
 
 /** The account goes, with its chat messages. leaveGames(userId) comes first, so that nobody waits for this person; the others keep their
- *  games with the guesses, without the name. What stays besides: the mails sent to the address in the last day (a hash, for the limits) and the backups for 14 days. */
+ *  games with the guesses, without the name. What stays besides: the mails sent to the address in the last day (a hash, for the limits) and the backups (in the app 14 days, before a deploy 30, off site a little over six months). */
 export function deleteUser(db, userId, leaveGames, now = Date.now()) {
   leaveGames(userId);
   const email = rowOf(db, userId)?.email;
