@@ -214,3 +214,15 @@ test('a Nextcloud sign-in in the browser of a waiting mail account signs in the 
     assert.equal((await y.call('GET', '/api/secret', { cookie })).status, 403);
   } finally { await y.close(); }
 });
+
+test('signing out while a new password is being hashed: the change does not go through', async () => {
+  const real = bauePasswort({ params: { N: 2 ** 10, r: 8, p: 1 } });
+  let during = null;
+  const y = await startSchwarzweiss({ passwords: { ...real, hashe: async (...a) => { const h = await real.hashe(...a); await during?.(); return h; } } });
+  try {
+    const cookie = await y.member(ADA, 'Ada');
+    during = async () => { during = null; await y.post('/api/logout', {}, { cookie }); };
+    assert.equal((await y.post('/api/mail/change', { old: PW, password: PW2 }, { cookie })).status, 401);
+    assert.equal((await y.signIn(ADA, PW)).status, 200);
+  } finally { await y.close(); }
+});

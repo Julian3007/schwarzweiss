@@ -5,17 +5,18 @@ import { SECURITY, REPLIED } from './app.mjs';
 const STREAMS_MAX = 6; // per person; the oldest goes
 const BEAT_MS = 25000;
 
-/** stillIn(req): the approved user behind the request or null; asked at every beat, so that a stream ends with its session. */
+/** stillIn(req): the approved user behind the request or null; asked at every beat and before every message, so that a stream ends with its session. */
 export function createEvents({ stillIn, beatMs = BEAT_MS }) {
   const streams = new Map(); // user id → Set of { req, res }
   const drop = (id, s) => { streams.get(id)?.delete(s); if (!streams.get(id)?.size) streams.delete(id); s.res.end(); };
   const each = (fn) => { for (const [id, set] of [...streams]) for (const s of [...set]) fn(id, s); };
-  const write = (s, data) => s.res.write(`data: ${JSON.stringify(data)}\n\n`);
-  const timer = setInterval(() => each((id, s) => { if (stillIn(s.req)?.id === id) s.res.write(': \n\n'); else drop(id, s); }), beatMs);
+  const write = (id, s, text) => { if (stillIn(s.req)?.id === id) s.res.write(text); else drop(id, s); };
+  const data = (x) => `data: ${JSON.stringify(x)}\n\n`;
+  const timer = setInterval(() => each((id, s) => write(id, s, ': \n\n')), beatMs);
   timer.unref();
   return {
-    changed: (userIds, game) => { for (const id of userIds) for (const s of streams.get(id) || []) write(s, { game }); },
-    lobbyChanged: () => each((id, s) => write(s, { lobby: true })),
+    changed: (userIds, game) => { for (const id of userIds) for (const s of [...streams.get(id) || []]) write(id, s, data({ game })); },
+    lobbyChanged: () => each((id, s) => write(id, s, data({ lobby: true }))),
     closeAll: () => { clearInterval(timer); each(drop); },
     routes: {
       'GET /api/events': ({ req, res, user }) => {

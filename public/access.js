@@ -131,7 +131,8 @@ export function createAccess({ h, api, button, avatar, S, render, whoAmI, left }
       : button(t('account.delete'), () => { A.sure = true; A.gone = ''; render(); }, '', { 'data-key': 'a-delete' }),
     A.gone && h('p', { class: 'wrong', role: 'alert' }, t(A.gone)));
   return {
-    reset, open,
+    open,
+    clear: () => reset('signin', { v: {} }),
     get step() { return A.step; },
     fail(key) { reset('signin', { error: key }); },
     loadDemo: mails,

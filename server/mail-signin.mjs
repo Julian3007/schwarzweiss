@@ -212,6 +212,8 @@ export function createMailSignIn({ db, origin, send, admins = [], limits = {}, n
       const hashed = await hash(password, network, `account:${userId}`);
       // Changed meanwhile (forgotten password in another browser): that one counts.
       if ((rowOf(db, userId)?.password ?? null) !== row.password) throw new HttpError(403, 'password-old');
+      // Signed out or blocked meanwhile: then this browser changes nothing any more.
+      if (!db.prepare('select 1 from sessions where token_hash = ? and user_id = ?').get(keep, userId)) throw new HttpError(401, 'sign-in');
       if (!row.password) { needProof(browser, row.email); drop(browser); }
       setPassword(db, userId, hashed, keep);
       log('mail sign-in: password changed');

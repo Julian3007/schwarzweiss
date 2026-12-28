@@ -202,7 +202,7 @@
  "account": "Konto",
  "account.who": "Wer sieht was?",
  "account.stats": "Der Betreiber sieht, wer Schwarzweiß benutzt und wann jemand zuletzt aktiv war. Deine Geheimwörter und Chats zeigt ihm die App nicht.",
- "account.kept": "Name, Adresse und deine Chatnachrichten werden gelöscht. Aus laufenden Spielen steigst du aus. Deine Tipps bleiben für die anderen stehen, ohne deinen Namen. In den Sicherungen ist alles nach 14 Tagen weg.",
+ "account.kept": "Name, Adresse und deine Chatnachrichten werden gelöscht. Aus laufenden Spielen steigst du aus. Deine Tipps und dein Geheimwort bleiben für die anderen im Spiel stehen, ohne deinen Namen. In den Sicherungen ist alles nach 14 Tagen weg.",
  "account.delete": "Konto löschen",
  "account.sure": "Wirklich löschen? Das lässt sich nicht rückgängig machen.",
  "account.yes": "Ja, löschen",

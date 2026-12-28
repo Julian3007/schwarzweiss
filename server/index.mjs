@@ -68,7 +68,9 @@ const adminApi = baueAdminApi({
 });
 if (!TRUSTED.length && !local) console.log('TRUSTED_PROXIES is empty: behind a proxy, all visitors share the same limits');
 
-const hourly = () => { dailyBackup(db, join(DATA_DIR, 'backups'), berlin(Date.now()).day); sweepAccounts(db); games.sweep(); invitations?.raeume(); adminApi.raeume(); };
+// Each on its own: a full disk stops the backup, not the app and not the cleaning up.
+const jobs = { backup: () => dailyBackup(db, join(DATA_DIR, 'backups'), berlin(Date.now()).day), accounts: () => sweepAccounts(db), games: () => games.sweep(), invitations: () => invitations?.raeume(), 'admin log': () => adminApi.raeume() };
+const hourly = () => { for (const [name, job] of Object.entries(jobs)) try { job(); } catch (err) { console.error(`hourly: ${name} failed: ${err.message}`); } };
 hourly();
 setInterval(hourly, 3600000).unref();
 setInterval(() => access.sendDaily().catch((err) => console.error('access: summary failed:', err.message)), 3600000).unref();

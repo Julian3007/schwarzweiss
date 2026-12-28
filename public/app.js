@@ -26,7 +26,7 @@ async function api(method, path, body) {
   } catch { throw new Error('offline'); }
   const out = await res.json().catch(() => ({}));
   if (res.ok) return out;
-  if (res.status === 401 && S.user) { S.user = null; stopStream(); whoAmI(); }
+  if (res.status === 401 && S.user) { clear(); whoAmI(); }
   throw new Error(`err:${out.error || 'server'}`);
 }
 let toastTimer;
@@ -64,6 +64,7 @@ function stopStream() { stream?.close(); stream = null; }
 async function whoAmI() {
   try {
     const me = await api('GET', '/me');
+    if (S.user && S.user.id !== me.user?.id) clear();
     S.user = me.user; S.ways = me.ways || null; S.offline = false;
   } catch { S.offline = true; render(); setTimeout(whoAmI, 4000); return; }
   if (approved()) startStream();
@@ -71,11 +72,14 @@ async function whoAmI() {
   if (S.ways?.demo) access.loadDemo();
 }
 const approved = () => S.user?.access === 'approved';
-/** Signed out, or the account is gone: nothing of this person stays in the browser. */
-async function left() {
+/** Signed out, session over or the account gone: nothing of this person stays in the browser. */
+function clear() {
   for (const k of ['sw.notes', 'sw.chat', 'sw.join']) localStorage.removeItem(k);
-  stopStream(); access.reset();
-  Object.assign(S, { user: null, list: null, game: null, drafts: {}, settings: null, open: {}, seen: {}, fresh: {}, partied: {}, on: false, sheet: false });
+  stopStream(); access.clear();
+  Object.assign(S, { user: null, list: null, game: null, drafts: {}, settings: null, open: {}, seen: {}, fresh: {}, partied: {}, on: false, sheet: false, target: null });
+}
+async function left() {
+  clear();
   history.replaceState(null, '', '#/');
   await whoAmI();
 }
