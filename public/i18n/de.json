@@ -201,7 +201,7 @@
  "invitation.hasAccount": "Zu dieser Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an.",
  "account": "Konto",
  "account.who": "Wer sieht was?",
- "account.stats": "Der Betreiber sieht, wer Schwarzweiß benutzt und wann jemand zuletzt aktiv war. Deine Geheimwörter und Chats zeigt ihm die App nicht.",
+ "account.stats": "Julian betreibt Schwarzweiß. Er sieht deinen Namen, deine E-Mail-Adresse, wie du dich anmeldest, was du bei der Anfrage geschrieben hast, ob du freigegeben bist, wann du zuletzt aktiv warst und an wie vielen Tagen. Deine Geheimwörter und Chats zeigt ihm die App nicht.",
  "account.kept": "Name, Adresse und deine Chatnachrichten werden gelöscht. Aus laufenden Spielen steigst du aus. Deine Tipps und dein Geheimwort bleiben für die anderen im Spiel stehen, ohne deinen Namen. In den Sicherungen kann es noch gut sechs Monate stehen.",
  "account.delete": "Konto löschen",
  "account.sure": "Wirklich löschen? Das lässt sich nicht rückgängig machen.",
