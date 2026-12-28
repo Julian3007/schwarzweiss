@@ -1,34 +1,26 @@
-// Sign-in for the local demo: pick a name, no password. index.mjs only uses it on localhost with SCHWARZWEISS_DEMO=1 and never in production.
-import { createHash, randomBytes } from 'node:crypto';
+// For the local demo only (index.mjs: SCHWARZWEISS_DEMO=1 on localhost, never in production): pick a name without a password, and try
+// the real sign-in without a mail server: the mails land in a small mailbox on the sign-in page, and a button there stands in for the admin center.
 import { HttpError } from './errors.mjs';
+import { rowForMail, userForNextcloud } from './accounts.mjs';
 
-const COOKIE = 'schwarzweiss_demo';
-const hash = (t) => createHash('sha256').update(t).digest('hex');
 export const DEMO_NAMES = ['Ada', 'Bruno', 'Carla', 'Dario', 'Elif', 'Frida'];
 
-export function createDemo(db, now = Date.now) {
-  const token = (req) => (req.headers.cookie || '').match(/(?:^|;\s*)schwarzweiss_demo=([A-Za-z0-9_-]+)/)?.[1] || '';
-  const sessionUser = (req) => {
-    const u = token(req) && db.prepare('select u.id, u.name, u.lang from sessions s join users u on u.id = s.user_id where s.token_hash = ?').get(hash(token(req)));
-    return u ? { ...u, access: 'approved' } : null;
-  };
-  return {
-    sessionUser,
-    open: ['GET /api/me', 'POST /api/demo/sign-in'],
-    routes: {
-      'GET /api/me': ({ user }) => ({ user, demo: DEMO_NAMES }),
-      'POST /api/demo/sign-in': ({ res, body }) => {
+/** decide(id, access): from createAccess(), set later because both need each other. */
+export function createDemo({ db, now = Date.now }) {
+  const mails = [];
+  const demo = {
+    names: DEMO_NAMES,
+    decide: null,
+    send: async ({ to, subject, text }) => { mails.unshift({ to, subject, text }); mails.length = Math.min(mails.length, 6); },
+    open: ['POST /api/demo/start', 'GET /api/demo/mails', 'POST /api/demo/approve'],
+    routes: ({ start }) => ({
+      'POST /api/demo/start': ({ res, body }) => {
         if (!DEMO_NAMES.includes(body.name)) throw new HttpError(400, 'name');
-        const id = db.prepare('select id from users where name = ?').get(body.name)?.id
-          ?? db.prepare('insert into users (name, created_at) values (?, ?)').run(body.name, now()).lastInsertRowid;
-        const t = randomBytes(32).toString('base64url');
-        db.prepare('insert into sessions values (?, ?, ?, ?)').run(hash(t), id, now(), now());
-        res.setHeader('Set-Cookie', `${COOKIE}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`);
+        start(res, userForNextcloud(db, { id: `demo:${body.name}`, name: body.name, lang: 'de' }, now()).user.id);
       },
-      'POST /api/sign-out': ({ req, res }) => {
-        db.prepare('delete from sessions where token_hash = ?').run(hash(token(req)));
-        res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
-      },
-    },
+      'GET /api/demo/mails': () => ({ mails, waiting: db.prepare("select email from users where access = 'waiting' and requested_at is not null").all().map((r) => r.email) }),
+      'POST /api/demo/approve': ({ body }) => { const row = rowForMail(db, String(body.email)); if (!row) throw new HttpError(404, 'not-found'); return demo.decide(row.id, 'approved'); },
+    }),
   };
+  return demo;
 }

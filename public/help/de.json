@@ -59,5 +59,14 @@
    "Dein Geheimwort sieht niemand, bis es gefunden wird. Bleibt es bis zum Ende übrig, sehen es nur die, die es dann noch finden oder es sich zeigen lassen. Es liegt nur auf dem Server.",
    "Tipps, Steine und Chat sehen alle am Tisch. Deine Markierungen auf der Tastatur bleiben in deinem Browser."
   ]
+ },
+ {
+  "id": "account",
+  "title": "Wie komme ich hinein, und was passiert mit meinem Konto?",
+  "text": [
+   "Wer mitspielen will, fragt auf der Startseite mit E-Mail-Adresse, Name und Passwort an. Julian gibt jede Person selbst frei, dann kommt eine Mail. Mit einer persönlichen Einladung geht es ohne Warten.",
+   "Passwort vergessen? Auf der Startseite schicken wir dir einen Code, danach wählst du ein neues.",
+   "Unter „Konto“ änderst du dein Passwort, meldest dich ab oder löschst dein Konto."
+  ]
  }
 ]

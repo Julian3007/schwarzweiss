@@ -3,6 +3,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { HttpError } from './errors.mjs';
 import { transaction } from './db.mjs';
+import { countUse } from './stats.mjs';
 import { MODES, LENGTH_MIN, LENGTH_MAX, PLAYERS_MIN, PLAYERS_MAX, normalize, mark, nextTurn, ending, lastWord } from './rules.mjs';
 import { WORDS, WORD_LANGS } from './words.mjs';
 
@@ -116,6 +117,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
         db.prepare("update games set status = 'playing', turn = ?, turn_since = ? where id = ?").run(order[0].id, now(), id);
       }
       touch(id);
+      countUse(db, 'games_started', now());
       return { id, lobby: !!game.open };
     });
   }
@@ -132,6 +134,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     }
   }
   function finish(id, { winners, bonus = null }) {
+    countUse(db, 'games_finished', now());
     if (bonus) db.prepare('update players set score = score + 1 where id = ?').run(bonus);
     db.prepare("update games set status = 'done', turn = null, turn_since = null, winners = ?, updated_at = ? where id = ?").run(JSON.stringify(winners), now(), id);
   }
@@ -164,6 +167,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       if (db.prepare('select count(*) n from guesses where game_id = ? and by_player = ?').get(id, me.id).n >= GUESSES_MAX) fail(429, 'too-many-guesses');
       const { black, white } = mark(word, race ? game.word : victim.word);
       db.prepare('insert into guesses (game_id, by_player, target, word, black, white, at) values (?, ?, ?, ?, ?, ?, ?)').run(id, me.id, victim?.id ?? null, word, black, white, now());
+      countUse(db, 'guesses_made', now());
       const hit = black === game.length;
       touch(id);
       if (after) { // the result stands; this is only for the one who guesses

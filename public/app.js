@@ -1,7 +1,8 @@
 // The page: no framework, no build step. Every text from people goes in as text, never as HTML (h() only makes text nodes).
 import { t, lang, setLang, firstLang, LANGS } from './i18n.js';
+import { createAccess } from './access.js';
 
-const S = { user: null, demo: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, on: false, fresh: {}, seen: {}, partied: {} };
+const S = { user: null, ways: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, on: false, fresh: {}, seen: {}, partied: {} };
 const root = document.getElementById('app');
 
 function h(tag, props = {}, ...kids) {
@@ -25,7 +26,7 @@ async function api(method, path, body) {
   } catch { throw new Error('offline'); }
   const out = await res.json().catch(() => ({}));
   if (res.ok) return out;
-  if (res.status === 401) { S.user = null; stopStream(); render(); }
+  if (res.status === 401 && S.user) { S.user = null; stopStream(); whoAmI(); }
   throw new Error(`err:${out.error || 'server'}`);
 }
 let toastTimer;
@@ -63,22 +64,48 @@ function stopStream() { stream?.close(); stream = null; }
 async function whoAmI() {
   try {
     const me = await api('GET', '/me');
-    S.user = me.user; S.demo = me.demo; S.offline = false;
+    S.user = me.user; S.ways = me.ways || null; S.offline = false;
   } catch { S.offline = true; render(); setTimeout(whoAmI, 4000); return; }
-  if (S.user) { startStream(); await enter(); } else render();
+  if (approved()) startStream();
+  await enter();
+  if (S.ways?.demo) access.loadDemo();
+}
+const approved = () => S.user?.access === 'approved';
+/** Signed out, or the account is gone: nothing of this person stays in the browser. */
+async function left() {
+  for (const k of ['sw.notes', 'sw.chat', 'sw.join']) localStorage.removeItem(k);
+  stopStream(); access.reset();
+  Object.assign(S, { user: null, list: null, game: null, drafts: {}, settings: null, open: {}, seen: {}, fresh: {}, partied: {}, on: false, sheet: false });
+  history.replaceState(null, '', '#/');
+  await whoAmI();
+}
+/** The code of a game somebody was sent. It is kept for a week, because getting in can take a while. */
+function joinCode() {
+  const inAddress = location.hash.match(/^#join=([\w-]+)$/)?.[1];
+  if (inAddress) { if (!approved()) localStorage.setItem('sw.join', JSON.stringify({ code: inAddress, at: Date.now() })); return inAddress; }
+  const kept = stored('sw.join');
+  return kept.code && Date.now() - kept.at < 7 * 864e5 ? kept.code : null;
 }
 
-// ---- where we are: #/ #/new #/help #/help/<section> #/game/<id>, and links #join=<code> ----
+// ---- where we are: #/ #/new #/help #/help/<section> #/account #/game/<id>, and links #join=<code>, #invitation=<token>, #nc=<what went wrong> ----
 function route() {
   const [, page = '', arg = ''] = location.hash.split('/');
   if (page === 'game' && /^\d+$/.test(arg)) return { page, id: Number(arg) };
-  return { page: ['new', 'help'].includes(page) ? page : 'home', arg };
+  return { page: ['new', 'help', 'account'].includes(page) ? page : 'home', arg };
 }
 const go = (hash) => { if (location.hash === hash) enter(); else location.hash = hash; };
 async function enter() {
-  const code = location.hash.match(/^#join=([\w-]+)$/)?.[1];
+  const invitation = location.hash.match(/^#invitation=([\w-]+)$/)?.[1];
+  if (invitation) {
+    if (!approved()) return access.open(invitation);
+    history.replaceState(null, '', '#/'); toast(t('invitation.inside'));
+  }
+  const nc = location.hash.match(/^#nc=(group|error|too-many|paused|refused)$/)?.[1];
+  if (nc) { history.replaceState(null, '', '#/'); if (!S.user) access.fail(`nc.${nc}`); }
+  const code = joinCode();
+  if (!approved()) return render();
   if (code) {
-    if (!S.user) return render(); // after signing in the link still stands in the address
+    localStorage.removeItem('sw.join');
     history.replaceState(null, '', '#/');
     try { const { id } = await api('POST', '/join', { code }); history.replaceState(null, '', `#/game/${id}`); } catch (err) { toast(t(err.message)); }
   }
@@ -86,13 +113,14 @@ async function enter() {
   if (id !== S.game?.id) { S.game = null; S.target = null; S.ask = false; S.on = false; S.sheet = false; S.marking = false; S.edit = false; }
   if (page !== 'help') S.query = '';
   window.scrollTo(0, 0);
-  if (S.user && page === 'help') S.help = { lang, items: await fetch(`/help/${lang}.json`).then((r) => r.json()).catch(() => []) };
+  if (page === 'account') access.loadAccount();
+  if (page === 'help') S.help = { lang, items: await fetch(`/help/${lang}.json`).then((r) => r.json()).catch(() => []) };
   render();
   await refresh();
 }
 let asked = 0;
 async function refresh() {
-  if (!S.user) return;
+  if (!approved()) return;
   const { page, id } = route();
   const n = ++asked;
   try {
@@ -115,7 +143,8 @@ async function refresh() {
   }
 }
 window.addEventListener('hashchange', enter);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (S.user && !approved()) whoAmI(); else refresh(); } });
+setInterval(() => { if (S.user && !approved() && !document.hidden && !document.querySelector('.access')) whoAmI(); }, 30000); // approved meanwhile?
 
 // ---- pieces ----
 const upper = (s) => s.normalize('NFC').replace(/ß/g, 'ẞ').toUpperCase();
@@ -225,14 +254,12 @@ const hero = (small) => h('div', { class: `hero${small ? ' small' : ''}` },
   h('h1', { 'aria-label': t('app') }, h('span', { 'aria-hidden': 'true' }, t('lead1')), h('span', { 'aria-hidden': 'true' }, t('lead2'))), h('i', { class: 'eclipse', 'aria-hidden': 'true' }));
 
 // ---- pages ----
+const access = createAccess({ h, api, button, avatar, S, render, whoAmI, left });
 function signInPage() {
-  return [hero(false), h('main', { class: 'page' },
-    h('p', { class: 'lead' }, t('sub')),
-    S.demo && h('section', {}, h('h2', {}, t('demo')),
-      h('div', { class: 'who' }, S.demo.map((name, i) => button([avatar(name, i, 'big'), h('span', {}, name)], () => act(async () => { await api('POST', '/demo/sign-in', { name }); await whoAmI(); }), 'seat'))),
-      h('p', { class: 'soft' }, t('demo.hint'))),
-    languages())];
+  const first = !S.user && access.step === 'signin';
+  return [hero(!first), h('main', { class: 'page' }, first && h('p', { class: 'lead' }, t('sub')), S.user ? access.waiting() : access.signIn(), languages())];
 }
+const accountPage = () => [top(t('account')), h('main', { class: 'page' }, access.account())];
 
 function gameCard(g, joinable) {
   const hot = g.yours || g.todo;
@@ -253,7 +280,7 @@ function homePage() {
     l && h('section', {}, h('h2', {}, t('mine')),
       l.mine.length ? h('ul', { class: 'cards' }, l.mine.map((g) => gameCard(g))) : h('p', { class: 'soft' }, t('mine.none'))),
     l && fold('open', t('open'), h('span', { class: 'count' }, String(l.open.length)), l.open.length ? h('ul', { class: 'cards' }, l.open.map((g) => gameCard(g, true))) : h('p', { class: 'soft' }, t('open.none'))),
-    h('footer', {}, h('a', { href: '#/help', class: 'button' }, t('help')), languages(), button(`${t('signout')} (${S.user.name})`, () => act(async () => { await api('POST', '/sign-out', {}); localStorage.removeItem('sw.notes'); localStorage.removeItem('sw.chat'); stopStream(); S.list = null; S.game = null; S.drafts = {}; await whoAmI(); }), 'quiet')))];
+    h('footer', {}, h('a', { href: '#/help', class: 'button' }, t('help')), languages(), h('a', { href: '#/account', class: 'button quiet' }, `${t('account')} (${S.user.name})`)))];
 }
 
 const radio = (name, v, value, set, cls, ...inside) => h('label', { class: cls }, h('input', { type: 'radio', name, value: String(v), checked: v === value, 'data-key': `${name}-${v}`, onchange: () => { set(v); render(); } }), inside);
@@ -423,7 +450,7 @@ function helpPage() {
 /** The world we are in: black = hunting other words, white = my own word and everything around the game, win = red. */
 function sceneOf() {
   const { page, id } = route();
-  if (!S.user || page === 'home') return 'split';
+  if (!approved() || page === 'home') return 'split';
   const g = id && S.game;
   if (!g || g.status === 'lobby') return 'white';
   if (g.status === 'done' && !S.on) return g.winners.includes(g.me) ? 'win' : 'black';
@@ -454,11 +481,11 @@ function draw() {
   const { page, id } = route();
   const g = S.game;
   typing = null;
-  const view = !S.user ? signInPage() : page === 'help' ? helpPage() : page === 'new' ? newPage() : id ? (!g ? [top(t('app'))] : g.status === 'lobby' ? lobbyPage(g) : g.status === 'done' && !S.on ? donePage(g) : playPage(g)) : homePage();
+  const view = !approved() ? signInPage() : page === 'account' ? accountPage() : page === 'help' ? helpPage() : page === 'new' ? newPage() : id ? (!g ? [top(t('app'))] : g.status === 'lobby' ? lobbyPage(g) : g.status === 'done' && !S.on ? donePage(g) : playPage(g)) : homePage();
   document.documentElement.dataset.scene = sceneOf();
   document.querySelector('meta[name=theme-color]').content = COLOURS[sceneOf()];
-  root.className = S.user && id && (g?.status === 'playing' || (g && S.on)) ? 'game' : 'flow';
-  root.classList.toggle('sheeted', !!(id && g));
+  root.className = approved() && id && (g?.status === 'playing' || (g && S.on)) ? 'game' : 'flow';
+  root.classList.toggle('sheeted', !!(approved() && id && g));
   root.replaceChildren(...[S.offline && h('p', { class: 'offline', role: 'status' }, t('offline')), ...view].flat(9).filter(Boolean));
   typing?.show();
   const mine = S.list?.mine.some((x) => x.yours) || (g?.status === 'playing' && g.turn === g.me);

@@ -59,5 +59,14 @@
    "Nadie ve tu palabra secreta hasta que la encuentran. Si queda al final, solo la ven quienes la encuentren después o pidan verla. Se queda en el servidor.",
    "Todos en la mesa ven los intentos, las piedras y el chat. Tus marcas en el teclado se quedan en tu navegador."
   ]
+ },
+ {
+  "id": "account",
+  "title": "¿Cómo entro y qué pasa con mi cuenta?",
+  "text": [
+   "Para jugar, pide acceso en la página de inicio con tu correo, un nombre y una contraseña. Julian aprueba a cada persona y entonces te llega un correo. Con una invitación personal no hay que esperar.",
+   "¿Has olvidado la contraseña? En la página de inicio te enviamos un código y luego eliges una nueva.",
+   "En «Cuenta» cambias la contraseña, sales o borras la cuenta."
+  ]
  }
 ]
