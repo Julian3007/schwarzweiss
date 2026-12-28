@@ -24,8 +24,10 @@ Build from the inside out, test first. Same shape as Zahlma and Informer.
 - `server/games.mjs`: every change to a game, one transaction each, and `view()`: the only way a game leaves the server. A secret word of somebody else never gets into an answer, a stream or a log line before it is found or the game is over.
 - `server/events.mjs`: Server-Sent Events; only ids of changed games (ADR 0001).
 - `server/app.mjs`: HTTP, from Informer. Files in `public/` need an approved session unless listed in `OPEN_FILES`.
-- `server/demo.mjs`: sign-in for the local demo; `index.mjs` refuses it anywhere but on localhost.
-- `public/`: vanilla JS, no build step. Texts in `i18n/<lang>.json`, help in `help/<lang>.json` (de, en, es, same keys). Text from people goes in as text, never as HTML.
+- Sign-in (`himbeersche/docs/agents/sign-in.md`, from Informer): `accounts.mjs` (people, sessions, deleting), `mail-signin.mjs` (codes, passwords, limits), `access.mjs` (requests, approval, the accounts for the admin center), `auth-routes.mjs` (routes), `mailer.mjs`, `mail-texts.mjs`, `nextcloud.mjs`. `passwort.mjs`, `admin-api.mjs`, `einladung.mjs` and `test/passwort.test.mjs` are unchanged copies from Fördertopf: never edit them here.
+- `server/stats.mjs`: `/api/stats`; `countUse()` counts games and guesses when they happen, because games are deleted later.
+- `server/demo.mjs`: names without a password and a mailbox instead of a mail server, for the local demo only; `index.mjs` and `auth-routes.mjs` both refuse it anywhere but on localhost.
+- `public/`: vanilla JS, no build step. `access.js` draws everything about getting in and the account. Texts in `i18n/<lang>.json`, help in `help/<lang>.json` (de, en, es, same keys). Text from people goes in as text, never as HTML.
 
 ### Dependencies
 
@@ -33,7 +35,7 @@ None. New packages: named and approved by Julian first.
 
 ### Demo
 
-`npm run demo` → http://localhost:18300, sign in as one of six invented people; a private window for each further player. Database in `data/` (gitignored); delete it to start over.
+`npm run demo` → http://localhost:18300, sign in as one of six invented people, or try the real sign-in with an invented address: codes and mails land in the mailbox on the sign-in page, which also approves requests. A private window for each further player. Database in `data/` (gitignored); delete it to start over.
 
 ### Gate
 
@@ -41,4 +43,4 @@ None. New packages: named and approved by Julian first.
 
 ### Deploy
 
-Not yet: the shared sign-in (package 2) and the deploy files (package 3) come first. Without the demo switch the server does not start.
+Not yet: the deploy files (package 3) come first. Settings: `.env.example`. Data in `DATA_DIR`: `schwarzweiss.db`, `identity.key` (key for the hashes of addresses; not in the backups) and `backups/` (one a day, 14 days).

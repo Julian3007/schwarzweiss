@@ -289,6 +289,8 @@ input[readonly] { color: var(--soft); }
 .ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; }
 .ways .quiet { padding-inline: .25rem; }
 .wrong, .note { padding: .75rem 1.125rem; border-radius: 1.25rem; font-weight: 600; background: var(--slot); }
+.note + .access { margin-top: 1rem; }
+.accesspage .note + .access { margin-top: 0; }
 .wrong { background: var(--hot); color: #0a0a0b; }
 .mail { padding: 1rem 1.125rem; border-radius: 1.25rem; background: var(--card); display: grid; }
 pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; }
