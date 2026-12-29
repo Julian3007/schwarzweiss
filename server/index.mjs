@@ -19,6 +19,7 @@ import { statsRoute, TOKEN_MIN } from './stats.mjs';
 import { createDemo } from './demo.mjs';
 import { createEvents } from './events.mjs';
 import { createGames } from './games.mjs';
+import { createBots } from './bots.mjs';
 import { createNotifier, createPusher, pushKeys, pushRoutes } from './push.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -39,7 +40,8 @@ const events = createEvents({ stillIn: (req) => auth.stillIn(req) });
 const vapid = pushKeys(DATA_DIR);
 const push = createPusher({ db, keys: vapid, subject: local ? 'https://schwarzweiss.fokus-pokus.com' : ORIGIN });
 const notifier = createNotifier({ db, push, occasion: (user, game) => games.occasion(user, game) });
-const games = createGames({ db, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (users, game) => { events.changed(users, game); notifier.changed(users, game); } });
+const games = createGames({ db, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (users, game) => { events.changed(users, game); bots.changed(game); notifier.changed(users, game); } });
+const bots = createBots({ games });
 
 // Mail (SMTP_*, MAIL_FROM); without it only Nextcloud leads in. The demo keeps its mails to itself.
 const demo = demoOn ? createDemo({ db }) : null;
@@ -74,7 +76,7 @@ const adminApi = baueAdminApi({
 if (!TRUSTED.length && !local) console.log('TRUSTED_PROXIES is empty: behind a proxy, all visitors share the same limits');
 
 // Each on its own: a full disk stops the backup, not the app and not the cleaning up.
-const jobs = { backup: () => dailyBackup(db, join(DATA_DIR, 'backups'), berlin(Date.now()).day), accounts: () => sweepAccounts(db), games: () => games.sweep(), invitations: () => invitations?.raeume(), 'admin log': () => adminApi.raeume() };
+const jobs = { backup: () => dailyBackup(db, join(DATA_DIR, 'backups'), berlin(Date.now()).day), accounts: () => sweepAccounts(db), games: () => games.sweep(), 'computer players': () => bots.wake(), invitations: () => invitations?.raeume(), 'admin log': () => adminApi.raeume() };
 const hourly = () => { for (const [name, job] of Object.entries(jobs)) try { job(); } catch (err) { console.error(`hourly: ${name} failed: ${err.message}`); } };
 hourly();
 setInterval(hourly, 3600000).unref();

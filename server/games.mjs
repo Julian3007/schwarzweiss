@@ -6,6 +6,7 @@ import { transaction } from './db.mjs';
 import { countUse } from './stats.mjs';
 import { MODES, LENGTH_MIN, LENGTH_MAX, PLAYERS_MIN, PLAYERS_MAX, normalize, mark, nextTurn, ending, lastWord } from './rules.mjs';
 import { WORDS, WORD_LANGS } from './words.mjs';
+import { LEVELS } from './computer.mjs';
 
 const DAY = 86400000;
 export const SKIP_AFTER_MS = DAY;
@@ -22,7 +23,12 @@ const whole = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
  *  looked(userId, gameId): this person has the game open in front of them. */
 export function createGames({ db, now = Date.now, changed = () => {}, lobbyChanged = () => {}, looked = () => {}, random = randomInt }) {
   const gameRow = (id) => db.prepare('select * from games where id = ?').get(id);
-  const playersOf = (id) => db.prepare('select p.*, u.name from players p left join users u on u.id = p.user_id where p.game_id = ? order by p.seat').all(id);
+  /** Computer players are called Computer, Computer 2, … in the order they came. */
+  function playersOf(id) {
+    const players = db.prepare('select p.*, u.name from players p left join users u on u.id = p.user_id where p.game_id = ? order by p.seat').all(id);
+    players.filter((p) => p.bot).sort((a, b) => a.id - b.id).forEach((p, i) => { p.name = i ? `Computer ${i + 1}` : 'Computer'; });
+    return players;
+  }
 
   /** The game with its players, for somebody who is in it. Everybody else gets the same answer as for a game that does not exist. */
   function mine(id, userId) {
@@ -62,11 +68,33 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     return true;
   }
 
-  function create(userId, { mode, length, max, open, lang }) {
+  /** A computer player with a word of its own from the game's list. */
+  function seatBot(id, level) {
+    const game = gameRow(id), players = playersOf(id);
+    if (!LEVELS.includes(level)) fail(400, 'settings');
+    if (game.status !== 'lobby') fail(409, 'game-started');
+    if (players.length >= game.max_players) fail(409, 'game-full');
+    const taken = new Set(players.filter((p) => p.bot).map((p) => p.word));
+    const words = WORDS[game.lang][game.length].filter((w) => !taken.has(w));
+    db.prepare('insert into players (game_id, seat, word, bot) values (?, ?, ?, ?)').run(id, Math.max(0, ...players.map((p) => p.seat)) + 1, game.mode === 'race' ? null : words[random(words.length)], level);
+    touch(id);
+  }
+  function addBot(userId, id, level) {
+    return change(() => {
+      const { game } = mine(id, userId);
+      if (game.host !== userId) fail(403, 'host-only');
+      seatBot(id, level);
+      return { id, lobby: !!game.open };
+    });
+  }
+
+  /** computer: the level of a computer player who sits down at once, or nothing. */
+  function create(userId, { mode, length, max, open, lang, computer = null }) {
     if (!MODES.includes(mode) || !whole(length, LENGTH_MIN, LENGTH_MAX) || !whole(max, PLAYERS_MIN, PLAYERS_MAX) || typeof open !== 'boolean' || !WORD_LANGS.includes(lang)) fail(400, 'settings');
     return change(() => {
       const id = insertGame(userId, { mode, length, max_players: max, open, lang });
       seat(gameRow(id), userId);
+      if (computer !== null) seatBot(id, computer);
       return { id, lobby: open };
     });
   }
@@ -155,9 +183,11 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     });
   }
 
-  function guess(userId, id, { target, word: text }) {
+  const guess = (userId, id, what) => guessAs(() => mine(id, userId), id, what);
+  /** seatOf(): { game, players, me } of who guesses. */
+  function guessAs(seatOf, id, { target, word: text }) {
     return change(() => {
-      const { game, players, me } = mine(id, userId);
+      const { game, players, me } = seatOf();
       const after = guessesOn(game, players, me);
       if (game.status !== 'playing' && !after) fail(409, 'not-playing');
       const race = game.mode === 'race';
@@ -168,7 +198,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       if (db.prepare('select count(*) n from guesses where game_id = ? and by_player = ?').get(id, me.id).n >= GUESSES_MAX) fail(429, 'too-many-guesses');
       const { black, white } = mark(word, race ? game.word : victim.word);
       db.prepare('insert into guesses (game_id, by_player, target, word, black, white, at) values (?, ?, ?, ?, ?, ?, ?)').run(id, me.id, victim?.id ?? null, word, black, white, now());
-      countUse(db, 'guesses_made', now());
+      if (!me.bot) countUse(db, 'guesses_made', now());
       const hit = black === game.length;
       touch(id);
       if (after) { // the result stands; this is only for the one who guesses
@@ -209,23 +239,24 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     });
   }
 
-  function leaveIn(userId, id) {
-    const { game, players, me } = mine(id, userId);
+  /** me: a player of this game who goes, on their own or sent out. */
+  function leaveIn({ game, players, me }) {
+    const { id } = game;
     if (game.status === 'lobby') {
       db.prepare('delete from players where id = ?').run(me.id);
       db.prepare('delete from chat where game_id = ? and player = ?').run(id, me.id);
-      const rest = players.filter((p) => p.id !== me.id);
+      const rest = players.filter((p) => p.id !== me.id && p.user_id); // computer players don't wait alone
       if (!rest.length) db.prepare('delete from games where id = ?').run(id);
-      else if (game.host === userId) db.prepare('update games set host = ? where id = ?').run(rest[0].user_id, id);
+      else if (game.host === me.user_id) db.prepare('update games set host = ? where id = ?').run(rest[0].user_id, id);
     } else {
       if (game.status !== 'playing') fail(409, 'not-playing');
       db.prepare('update players set gone = 1 where id = ?').run(me.id);
       touch(id);
       settle(id, game.turn === me.id);
     }
-    return { id, extra: [userId], lobby: !!game.open && game.status === 'lobby' };
+    return { id, extra: me.user_id ? [me.user_id] : [], lobby: !!game.open && game.status === 'lobby' };
   }
-  const leave = (userId, id) => change(() => leaveIn(userId, id));
+  const leave = (userId, id) => change(() => leaveIn(mine(id, userId)));
 
   /** The host sends somebody out of the lobby. */
   function remove(userId, id, playerId) {
@@ -235,28 +266,31 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       if (game.status !== 'lobby') fail(409, 'game-started');
       const other = players.find((p) => p.id === playerId && p.user_id !== userId);
       if (!other) fail(404, 'not-found');
-      return leaveIn(other.user_id, id);
+      return leaveIn({ game, players, me: other });
     });
   }
 
   /** A new lobby with the same settings; everybody who presses the button lands in the same one. */
   function again(userId, id) {
     return change(() => {
-      const { game } = mine(id, userId);
+      const { game, players } = mine(id, userId);
       if (game.status !== 'done') fail(409, 'not-done');
       let next = game.next_id && gameRow(game.next_id);
       if (!next) {
         next = gameRow(insertGame(userId, { ...game, open: 0 }));
         db.prepare('update games set next_id = ? where id = ?').run(next.id, id);
+        seat(next, userId);
+        for (const p of players) if (p.bot) seatBot(next.id, p.bot);
       }
       seat(next, userId);
-      return { id, extra: playersOf(next.id).map((p) => p.user_id), out: { id: next.id } };
+      return { id, extra: playersOf(next.id).map((p) => p.user_id).filter(Boolean), out: { id: next.id } };
     });
   }
 
   /** What this player may see. */
-  function view(userId, id) {
-    const { game, players, me } = mine(id, userId);
+  const view = (userId, id) => viewOf(mine(id, userId));
+  function viewOf({ game, players, me }) {
+    const { id } = game;
     const done = game.status === 'done';
     const race = game.mode === 'race';
     const after = guessesOn(game, players, me);
@@ -270,7 +304,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
       word: race && done ? game.word : null,
       after, last, winners: JSON.parse(game.winners), next: done && !!game.next_id && !!gameRow(game.next_id),
       players: players.map((p) => ({
-        id: p.id, name: p.name, ready: race || !!p.word, found: !!p.found, gone: !!p.gone, score: p.score,
+        id: p.id, name: p.name, bot: p.bot, ready: race || !!p.word, found: !!p.found, gone: !!p.gone, score: p.score,
         word: p.id === me.id || p.found || (done && p.id !== last) ? p.word : null,
       })),
       guesses: db.prepare('select id, by_player, target, word, black, white from guesses where game_id = ? order by id').all(id)
@@ -284,7 +318,7 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     const me = players.find((p) => p.user_id === userId);
     return {
       id: game.id, mode: game.mode, length: game.length, max: game.max_players, open: !!game.open, status: game.status, updated: game.updated_at,
-      players: players.filter((p) => !p.gone || game.status === 'done').map((p) => p.name),
+      ...((shown) => ({ players: shown.map((p) => p.name), bots: shown.map((p) => !!p.bot) }))(players.filter((p) => !p.gone || game.status === 'done')),
       ...(me && {
         won: JSON.parse(game.winners).includes(me.id),
         yours: game.status === 'playing' && game.turn === me.id, // never in a race: there nobody waits for anybody
@@ -306,13 +340,43 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     const players = game ? playersOf(id) : [];
     const me = players.find((p) => p.user_id === userId);
     if (!me || (me.gone && game.status !== 'done')) return null;
-    const names = players.filter((p) => p.id !== me.id && !p.gone && p.name).map((p) => p.name);
+    const names = players.filter((p) => p.id !== me.id && !p.gone && p.name).map((p) => ({ name: p.name, bot: !!p.bot }));
     const o = (kind, key = kind) => ({ kind, key, mode: game.mode, names });
     if (game.status === 'done') return me.gone ? null : o('over');
     if (game.status === 'lobby') return game.mode !== 'race' && me.word && card(game, userId).todo ? o('ready') : null;
     if (game.mode === 'race') return o('race');
     return game.turn === me.id ? o('turn', `turn-${game.turn_since}`) : null;
   }
+
+  // ---- computer players (bots.mjs lets them move) ----
+  function botSeat(id, playerId) {
+    const game = gameRow(id), players = game ? playersOf(id) : [];
+    const me = players.find((p) => p.id === playerId && p.bot && !p.gone);
+    return me && game.status === 'playing' ? { game, players, me } : null;
+  }
+  /** Who may move now. In a race a computer player never has more guesses than the busiest person, so it doesn't win while everybody sleeps. */
+  function botsToMove(id) {
+    const game = gameRow(id);
+    if (game?.status !== 'playing') return [];
+    const players = playersOf(id), bots = players.filter((p) => p.bot && !p.gone);
+    if (game.mode !== 'race') return bots.filter((p) => p.id === game.turn).map((p) => ({ player: p.id, race: false }));
+    if (!bots.length) return [];
+    const made = new Map(db.prepare('select by_player, count(*) n from guesses where game_id = ? group by by_player').all(id).map((r) => [r.by_player, r.n]));
+    const n = (p) => made.get(p.id) || 0;
+    const most = Math.max(...players.filter((p) => !p.bot && !p.gone).map(n));
+    return bots.filter((p) => n(p) < most && n(p) < GUESSES_MAX).map((p) => ({ player: p.id, race: true }));
+  }
+  /** What a computer player gets to know: the same view as a person in its seat. Null if it is not its turn. */
+  function botView(id, playerId) {
+    const s = botSeat(id, playerId);
+    return s && botsToMove(id).some((b) => b.player === playerId) ? { level: s.me.bot, view: viewOf(s) } : null;
+  }
+  const botGuess = (id, playerId, what) => guessAs(() => botSeat(id, playerId) ?? fail(409, 'not-playing'), id, what);
+  /** It can't go on: the turn moves to the next one. */
+  function botPass(id, playerId) {
+    return change(() => { if (gameRow(id)?.turn === playerId) settle(id, true); return { id }; });
+  }
+  const withBots = () => db.prepare("select distinct g.id from games g join players p on p.game_id = g.id where g.status = 'playing' and p.bot is not null").all().map((g) => g.id);
 
   /** Before an account is deleted: out of every game, so that nobody waits for it. */
   function leaveAll(userId) {
@@ -340,7 +404,8 @@ export function createGames({ db, now = Date.now, changed = () => {}, lobbyChang
     'POST /api/games/:id/chat': ({ user, id, body }) => say(user.id, id, body.text),
     'POST /api/games/:id/leave': ({ user, id }) => leave(user.id, id),
     'POST /api/games/:id/remove': ({ user, id, body }) => remove(user.id, id, body.player),
+    'POST /api/games/:id/computer': ({ user, id, body }) => addBot(user.id, id, body.level),
     'POST /api/games/:id/again': ({ user, id }) => again(user.id, id),
   };
-  return { routes, create, join, setWord, start, guess, reveal, skip, say, leave, remove, again, view, list, occasion, leaveAll, sweep };
+  return { routes, create, join, setWord, start, guess, reveal, skip, say, leave, remove, again, view, list, addBot, botsToMove, botView, botGuess, botPass, withBots, occasion, leaveAll, sweep };
 }

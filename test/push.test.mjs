@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { allowedEndpoint, MODE } from '../server/push.mjs';
+import { allowedEndpoint, MODE, TEXTS } from '../server/push.mjs';
 import { startSchwarzweiss, PW, PW2 } from './helpers.mjs';
 
 const b64u = (b) => Buffer.from(b).toString('base64url');
@@ -136,5 +136,20 @@ test('the messages use the same names of the modes as the page', () => {
   for (const l of ['de', 'en', 'es']) {
     const page = JSON.parse(readFileSync(new URL(`../public/i18n/${l}.json`, import.meta.url)));
     for (const m of ['last', 'points', 'race']) assert.equal(MODE[l][m], page[`mode:${m}`]);
+    assert.equal(TEXTS[l].computer, page.computer);
   }
+});
+
+test('a computer player has moved: your turn, with its name in your language', async (t) => {
+  const { x, bob, post, read } = await game(t);
+  x.db.prepare("update users set lang = 'es' where name = 'Bob'").run();
+  const { id } = await post('/games', { mode: 'last', length: 4, max: 2, open: false, lang: 'es', computer: 'easy' }, bob);
+  await post(`/games/${id}/word`, { word: 'BROT' }, bob);
+  await post(`/games/${id}/start`, {}, bob);
+  const mine = async () => { for (let i = 0; i < 200; i++) { const g = (await x.call('GET', `/api/games/${id}`, { cookie: bob })).body; if (g.turn === g.me) return g; await new Promise((r) => setTimeout(r, 10)); } assert.fail('the computer does not move'); };
+  const g = await mine();
+  await post(`/games/${id}/guess`, { word: 'XQZR', target: g.players.find((p) => p.bot).id }, bob);
+  await mine();
+  await x.later();
+  assert.deepEqual(read().map((m) => m.body), [`${TEXTS.es.turn}: ${MODE.es.last} con Ordenador`]);
 });

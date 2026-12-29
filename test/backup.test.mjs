@@ -24,5 +24,5 @@ test('migrations run once and leave the version', () => {
   const file = join(dir, 'x.db');
   openDb(file).close();
   const db = openDb(file);
-  assert.equal(db.prepare('pragma user_version').get().user_version, 4);
+  assert.equal(db.prepare('pragma user_version').get().user_version, 5);
 });

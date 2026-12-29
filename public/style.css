@@ -297,3 +297,6 @@ pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin-top:
 section > .soft + button, section > .soft + .ask { margin-top: .75rem; }
 .answers { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
 .offer { justify-items: start; padding: 1.25rem 1.125rem; gap: .25rem; }
+.add { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+.add span { flex-basis: 100%; }
+.page > .level { margin-top: -1.25rem; }

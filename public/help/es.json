@@ -28,6 +28,16 @@
   ]
  },
  {
+  "id": "computer",
+  "title": "¿Puedo jugar contra el ordenador?",
+  "text": [
+   "Sí. Elige «Jugar contra el ordenador» al crear la partida, o siéntalo después mientras haya sitio. Pueden ser varios, junto con otras personas.",
+   "Fácil: a menudo olvida lo que ya sabe. Medio: recuerda todas las piedras. Difícil: además conoce muchas palabras cotidianas y busca el intento que más revela. Una palabra inventada lo entretiene más.",
+   "Solo ve lo que tú verías en su sitio. No conoce tu palabra secreta.",
+   "En la carrera nunca prueba más veces que la persona más activa de la mesa. Así que tómate tu tiempo."
+  ]
+ },
+ {
   "id": "words",
   "title": "¿Qué palabras valen?",
   "text": [

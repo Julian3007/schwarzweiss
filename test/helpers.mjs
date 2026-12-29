@@ -15,6 +15,7 @@ import { checkAddress } from '../server/mailer.mjs';
 import { networkOf } from '../server/proxy.mjs';
 import { createEvents } from '../server/events.mjs';
 import { createGames } from '../server/games.mjs';
+import { createBots } from '../server/bots.mjs';
 import { createNotifier, createPusher, generateVapidKeys, pushRoutes } from '../server/push.mjs';
 
 export const ORIGIN = 'http://sw.test';
@@ -51,7 +52,8 @@ export async function startSchwarzweiss({ db = openDb(':memory:'), t = Date.UTC(
   x.later = async () => { const all = [...x.pending]; x.pending.clear(); for (const fn of all) await fn(); };
   const push = createPusher({ db, keys: vapid, subject: ORIGIN, now, fetch: async (url, opts) => { x.pushes.push({ url, opts }); return new Response(null, { status: x.pushStatus || 201 }); } });
   const notifier = createNotifier({ db, push, now, later: (fn) => { x.pending.add(fn); return () => x.pending.delete(fn); }, occasion: (u, g) => x.games.occasion(u, g) });
-  x.games = createGames({ db, now, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (u, g) => { events.changed(u, g); notifier.changed(u, g); } });
+  x.games = createGames({ db, now, lobbyChanged: events.lobbyChanged, looked: notifier.looked, changed: (u, g) => { events.changed(u, g); x.bots.changed(g); notifier.changed(u, g); } });
+  x.bots = createBots({ games: x.games, later: (fn) => { setImmediate(fn); } });
   x.access = createAccess({ db, origin: ORIGIN, send, notifyTo: 'boss@example.org', leaveGames: x.games.leaveAll, now, log });
   x.invitations = baueEinladungen({ db, link: (token) => `${ORIGIN}/#invitation=${token}`, adresse: checkAddress, stand: createStateOf(db, admins), sende: ({ an, url, name }) => send({ to: an, ...invitationMail(url, name) }), jetzt: now, log });
   const mail = createMailSignIn({ db, origin: ORIGIN, send, admins, invitations: x.invitations, passwords, now, log });

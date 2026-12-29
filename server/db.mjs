@@ -65,6 +65,9 @@ const MIGRATIONS = [`
   ${ADMIN_API_SQL}
   ${EINLADUNG_SQL}
 `, `
+  -- A computer player: its level (computer.mjs). user_id is null, as for a deleted account.
+  alter table players add column bot text check (bot in ('easy', 'medium', 'hard'));
+`, `
   -- Notifications: one phone per session, gone with it.
   create table push_subs (session text primary key references sessions(token_hash) on delete cascade, endpoint text not null unique, p256dh text not null, auth text not null, created_at integer not null);
 `];

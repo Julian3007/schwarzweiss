@@ -82,9 +82,9 @@ const phonesOf = (db, userId, now) => db.prepare(`select p.* from push_subs p jo
 // What a message says: the kind of game and who plays, never a word, a guess or a chat message. It is encrypted for the phone.
 export const MODE = { de: { last: 'Letztes Wort', points: 'Punktejagd', race: 'Wettrennen' }, en: { last: 'Last word', points: 'Points', race: 'Race' }, es: { last: 'Última palabra', points: 'Puntos', race: 'Carrera' } };
 export const TEXTS = {
-  de: { turn: 'Du bist dran', ready: 'Alle sind bereit, du kannst starten', race: 'Das Rennen läuft', over: 'Das Spiel ist zu Ende', test: 'Test: Benachrichtigungen kommen an.', with: 'mit' },
-  en: { turn: "It's your turn", ready: 'Everybody is ready, you can start', race: 'The race is on', over: 'The game is over', test: 'Test: notifications arrive.', with: 'with' },
-  es: { turn: 'Te toca', ready: 'Todos están listos, puedes empezar', race: 'La carrera ha empezado', over: 'La partida ha terminado', test: 'Prueba: las notificaciones llegan.', with: 'con' },
+  de: { turn: 'Du bist dran', ready: 'Alle sind bereit, du kannst starten', race: 'Das Rennen läuft', over: 'Das Spiel ist zu Ende', test: 'Test: Benachrichtigungen kommen an.', with: 'mit', computer: 'Computer' },
+  en: { turn: "It's your turn", ready: 'Everybody is ready, you can start', race: 'The race is on', over: 'The game is over', test: 'Test: notifications arrive.', with: 'with', computer: 'Computer' },
+  es: { turn: 'Te toca', ready: 'Todos están listos, puedes empezar', race: 'La carrera ha empezado', over: 'La partida ha terminado', test: 'Prueba: las notificaciones llegan.', with: 'con', computer: 'Ordenador' },
 };
 
 /** Sends one message to every phone of a person. Subscriptions that are gone are removed. Returns how many took it. */
@@ -110,7 +110,7 @@ export function createPusher({ db, keys, subject, fetch: post = fetch, now = Dat
 /**
  * Tells people that a game waits for them, unless they see it themselves: after a change it waits a moment, and says nothing if the
  * person has looked at the game since (looked()) or it no longer waits. Every occasion is told once.
- * occasion(userId, gameId): from games.mjs, { kind, key, mode, names } or null.
+ * occasion(userId, gameId): from games.mjs, { kind, key, mode, names: [{ name, bot }] } or null.
  later(fn): runs it after that moment, returns how to call it off.
  */
 export function createNotifier({ db, push, occasion, later = (fn) => { const timer = setTimeout(fn, 20000); timer.unref(); return () => clearTimeout(timer); }, now = Date.now }) {
@@ -124,7 +124,7 @@ export function createNotifier({ db, push, occasion, later = (fn) => { const tim
     know(id, o.key);
     const lang = db.prepare('select lang from users where id = ?').get(userId)?.lang;
     const l = TEXTS[lang] ? lang : 'de';
-    await push(userId, { body: `${TEXTS[l][o.kind]}: ${MODE[l][o.mode]}${o.names.length ? ` ${TEXTS[l].with} ${o.names.join(', ')}` : ''}`, url: `#/game/${gameId}`, tag: `game-${gameId}` });
+    await push(userId, { body: `${TEXTS[l][o.kind]}: ${MODE[l][o.mode]}${o.names.length ? ` ${TEXTS[l].with} ${o.names.map((n) => (n.bot ? n.name.replace('Computer', TEXTS[l].computer) : n.name)).join(', ')}` : ''}`, url: `#/game/${gameId}`, tag: `game-${gameId}` });
   }
   return {
     changed(userIds, gameId) {

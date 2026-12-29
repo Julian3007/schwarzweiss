@@ -28,6 +28,16 @@
   ]
  },
  {
+  "id": "computer",
+  "title": "Kann ich gegen den Computer spielen?",
+  "text": [
+   "Ja. Wähle beim Anlegen „Computer als Gegner“, oder setz ihn später an den Tisch, solange noch Platz ist. Es dürfen auch mehrere sein, zusammen mit anderen Leuten.",
+   "Leicht: Er vergisst öfter, was er schon weiß. Mittel: Er merkt sich alle Steine. Schwer: Er kennt dazu viele Alltagswörter und sucht den Tipp, der am meisten verrät. Ein Fantasiewort hält ihn länger auf.",
+   "Er sieht nur, was auch du an seinem Platz sehen würdest. Dein Geheimwort kennt er nicht.",
+   "Im Wettrennen rät er nie öfter als der fleißigste Mensch am Tisch. Du kannst dir also Zeit lassen."
+  ]
+ },
+ {
   "id": "words",
   "title": "Welche Wörter sind erlaubt?",
   "text": [

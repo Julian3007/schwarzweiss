@@ -10,7 +10,7 @@ Docs for people: collective „Projekt · Schwarzweiß“ (id 27); tasks: Deck b
 
 ### Words
 
-Mode: `last`, `points`, `race`. Word: the secret word of a player, or the server's in `race`. Mark: `black` and `white` of a guess. Found: the word was guessed. Gone: left the running game. 
+Mode: `last`, `points`, `race`. Word: the secret word of a player, or the server's in `race`. Mark: `black` and `white` of a guess. Found: the word was guessed. Gone: left the running game. Computer: a player without a person (`players.bot` = its level `easy`, `medium`, `hard`).
 
 ### Design
 
@@ -24,6 +24,7 @@ Build from the inside out, test first. Same shape as Zahlma and Informer.
 - `server/words.mjs`: words for `race`, written for this game; no foreign lists.
 - `server/db.mjs`: SQLite through `node:sqlite`, numbered migrations.
 - `server/games.mjs`: every change to a game, one transaction each, and `view()`: the only way a game leaves the server. A secret word of somebody else never gets into an answer, a stream or a log line before it is found or the game is over.
+- `server/computer.mjs`: how a computer player thinks, pure, without AI: words that fit all marks. It gets only `view()` of its own seat. `bots.mjs` lets it move after a moment (in a race never more guesses than the busiest person) and wakes it after a restart.
 - `server/events.mjs`: Server-Sent Events; only ids of changed games (ADR 0001).
 - `server/app.mjs`: HTTP, from Informer. Files in `public/` need an approved session unless listed in `OPEN_FILES`.
 - Sign-in (`himbeersche/docs/agents/sign-in.md`, from Informer): `accounts.mjs` (people, sessions, deleting), `mail-signin.mjs` (codes, passwords, limits), `access.mjs` (requests, approval, the accounts for the admin center), `auth-routes.mjs` (routes), `mailer.mjs`, `mail-texts.mjs`, `nextcloud.mjs`. `passwort.mjs`, `admin-api.mjs`, `einladung.mjs` and `test/passwort.test.mjs` are unchanged copies from Fördertopf: never edit them here.
