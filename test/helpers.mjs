@@ -15,6 +15,7 @@ import { checkAddress } from '../server/mailer.mjs';
 import { networkOf } from '../server/proxy.mjs';
 import { createEvents } from '../server/events.mjs';
 import { createGames } from '../server/games.mjs';
+import { createBots } from '../server/bots.mjs';
 
 export const ORIGIN = 'http://sw.test';
 
@@ -44,7 +45,8 @@ export async function startSchwarzweiss({ db = openDb(':memory:'), t = Date.UTC(
   const admins = ['admin@example.org', 'Julian'];
   const send = async (m) => { if (x.broken) throw Object.assign(new Error('x'), { step: 'connect', code: 0 }); x.mails.push(m); };
   const events = createEvents({ stillIn: (req) => x.auth.stillIn(req), beatMs: 30 });
-  x.games = createGames({ db, now, changed: events.changed, lobbyChanged: events.lobbyChanged });
+  x.games = createGames({ db, now, changed: (users, game) => { events.changed(users, game); x.bots.changed(game); }, lobbyChanged: events.lobbyChanged });
+  x.bots = createBots({ games: x.games, later: (fn) => { setImmediate(fn); } });
   x.access = createAccess({ db, origin: ORIGIN, send, notifyTo: 'boss@example.org', leaveGames: x.games.leaveAll, now, log });
   x.invitations = baueEinladungen({ db, link: (token) => `${ORIGIN}/#invitation=${token}`, adresse: checkAddress, stand: createStateOf(db, admins), sende: ({ an, url, name }) => send({ to: an, ...invitationMail(url, name) }), jetzt: now, log });
   const mail = createMailSignIn({ db, origin: ORIGIN, send, admins, invitations: x.invitations, passwords, now, log });

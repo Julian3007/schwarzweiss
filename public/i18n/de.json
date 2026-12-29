@@ -213,5 +213,15 @@
  "invitation.inside": "Du bist schon angemeldet.",
  "demo.mails": "Demo: Postfach",
  "demo.mails.about": "In der Demo geht keine Mail hinaus. Probier die Anmeldung oben mit einer erfundenen Adresse aus, die Codes stehen hier.",
- "demo.approve": "{email} freigeben"
+ "demo.approve": "{email} freigeben",
+ "computer": "Computer",
+ "computer.with": "Computer als Gegner",
+ "computer.none": "Keiner",
+ "computer.easy": "Leicht",
+ "computer.medium": "Mittel",
+ "computer.hard": "Schwer",
+ "computer.about.easy": "Vergisst öfter, was er schon weiß.",
+ "computer.about.medium": "Merkt sich alle Steine und rät nur, was noch passt.",
+ "computer.about.hard": "Kennt viele Alltagswörter und sucht den Tipp, der am meisten verrät.",
+ "computer.add": "Computer an den Tisch setzen:"
 }

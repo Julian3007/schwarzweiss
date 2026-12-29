@@ -213,5 +213,15 @@
  "invitation.inside": "You are already signed in.",
  "demo.mails": "Demo: mailbox",
  "demo.mails.about": "The demo sends no mail. Try the sign-in above with an invented address; the codes appear here.",
- "demo.approve": "Approve {email}"
+ "demo.approve": "Approve {email}",
+ "computer": "Computer",
+ "computer.with": "Computer opponent",
+ "computer.none": "None",
+ "computer.easy": "Easy",
+ "computer.medium": "Medium",
+ "computer.hard": "Hard",
+ "computer.about.easy": "Often forgets what it already knows.",
+ "computer.about.medium": "Remembers every stone and only guesses what still fits.",
+ "computer.about.hard": "Knows many everyday words and looks for the guess that tells the most.",
+ "computer.add": "Seat a computer player:"
 }

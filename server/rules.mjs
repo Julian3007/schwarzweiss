@@ -26,7 +26,7 @@ export function mark(guess, secret) {
   return { black, white };
 }
 
-// Players here are { id, seat, found, gone, score }: found = the word was guessed, gone = left the game.
+// Players here are { id, seat, found, gone, score, bot }: found = the word was guessed, gone = left the game, bot = a computer player.
 const wordOpen = (p) => !p.found && !p.gone;
 /** The one word nobody found, once a game with secret words is over; null if there is none. */
 export const lastWord = (players) => players.find(wordOpen) ?? null;
@@ -44,7 +44,7 @@ export function nextTurn(players, seat) {
 export function ending(mode, players) {
   const here = players.filter((p) => !p.gone);
   const open = players.filter(wordOpen);
-  if (here.length <= 1) return { winners: here.map((p) => p.id), bonus: null };
+  if (here.length <= 1 || here.every((p) => p.bot)) return { winners: here.map((p) => p.id), bonus: null };
   if (mode === 'race' || open.length > 1) return null;
   if (mode === 'last') return { winners: open.map((p) => p.id), bonus: null };
   const bonus = open[0]?.id ?? null;
