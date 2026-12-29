@@ -3,7 +3,7 @@
 // accept the big push services, so the server can't be made to call addresses in the home network.
 import { HttpError } from './errors.mjs';
 import { createECDH, createCipheriv, hkdfSync, randomBytes, createPrivateKey, sign, generateKeyPairSync } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SESSION_IDLE_MS, SESSION_MAX_MS } from './accounts.mjs';
 
@@ -14,7 +14,7 @@ const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|
 export function allowedEndpoint(endpoint) {
   try {
     const u = new URL(endpoint);
-    return u.protocol === 'https:' && !u.port && PUSH_HOSTS.some((re) => re.test(u.hostname));
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.some((re) => re.test(u.hostname));
   } catch { return false; }
 }
 
@@ -61,20 +61,42 @@ export function vapidHeader(endpoint, keys, subject, now = Date.now()) {
 /** The key pair that signs in to the push services: made once, in a file of its own. Lost: everybody switches notifications on again. */
 export function pushKeys(dir) {
   const file = join(dir, 'push.key');
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+  let text = null;
+  try { text = readFileSync(file, 'utf8'); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+  if (text !== null) {
+    const keys = validKeys(text);
+    if (keys) return keys;
+    console.error('push: push.key is damaged, making a new one; devices switch notifications on again');
+  }
   const keys = generateVapidKeys();
-  writeFileSync(file, JSON.stringify(keys), { mode: 0o600 });
+  // Whole or not at all: a half-written file must not stay behind.
+  writeFileSync(`${file}.new`, JSON.stringify(keys), { mode: 0o600 });
+  renameSync(`${file}.new`, file);
   return keys;
 }
+/** The pair from the file, or null if it is damaged. Says nothing about why: the error could quote the key. */
+function validKeys(text) {
+  try {
+    const { publicKey, privateKey } = JSON.parse(text);
+    const ecdh = createECDH('prime256v1');
+    ecdh.setPrivateKey(Buffer.from(privateKey, 'base64url'));
+    return b64u(ecdh.getPublicKey()) === publicKey ? { publicKey, privateKey } : null;
+  } catch { return null; }
+}
+const onCurve = (p256dh) => { try { const e = createECDH('prime256v1'); e.generateKeys(); e.computeSecret(Buffer.from(p256dh, 'base64url')); return true; } catch { return false; } };
+const PHONES_MAX = 10;
 
 /** A subscription belongs to the session that made it and goes with it: signing out, a block, a new password, 30 days away. */
 export function saveSubscription(db, sessionHash, sub, now = Date.now()) {
   const [endpoint, p256dh, auth] = [sub?.endpoint, sub?.keys?.p256dh, sub?.keys?.auth].map((x) => (typeof x === 'string' ? x : ''));
   if (!allowedEndpoint(endpoint) || endpoint.length > 1000) throw new HttpError(400, 'push');
-  if (Buffer.from(p256dh, 'base64url').length !== 65 || p256dh.length > 100 || Buffer.from(auth, 'base64url').length !== 16 || auth.length > 30) throw new HttpError(400, 'push');
+  if (Buffer.from(p256dh, 'base64url').length !== 65 || p256dh.length > 100 || Buffer.from(auth, 'base64url').length !== 16 || auth.length > 30 || !onCurve(p256dh)) throw new HttpError(400, 'push');
   // One per session, and one session per phone.
   db.prepare('delete from push_subs where session = ? or endpoint = ?').run(sessionHash, endpoint);
   db.prepare('insert into push_subs (session, endpoint, p256dh, auth, created_at) values (?, ?, ?, ?, ?)').run(sessionHash, endpoint, p256dh, auth, now);
+  // The newest ones of a person stay.
+  db.prepare(`delete from push_subs where session in (select p.session from push_subs p join sessions s on s.token_hash = p.session
+    where s.user_id = (select user_id from sessions where token_hash = ?) order by p.created_at desc, p.rowid desc limit -1 offset ${PHONES_MAX})`).run(sessionHash);
 }
 const phonesOf = (db, userId, now) => db.prepare(`select p.* from push_subs p join sessions s on s.token_hash = p.session join users u on u.id = s.user_id
   where s.user_id = ? and u.access = 'approved' and s.last_seen > ? and s.created_at > ?`).all(userId, now - SESSION_IDLE_MS, now - SESSION_MAX_MS);
@@ -98,6 +120,7 @@ export function createPusher({ db, keys, subject, fetch: post = fetch, now = Dat
           body: encrypt(JSON.stringify({ title: 'Schwarzweiß', ...message }), s.p256dh, s.auth),
           signal: AbortSignal.timeout(10000),
         });
+        await res.body?.cancel(); // nobody reads it; this frees the connection
         if (res.status === 404 || res.status === 410) db.prepare('delete from push_subs where endpoint = ?').run(s.endpoint);
         else if (!res.ok) console.log(`push: refused with ${res.status}`);
         return res.ok;
@@ -109,13 +132,14 @@ export function createPusher({ db, keys, subject, fetch: post = fetch, now = Dat
 
 /**
  * Tells people that a game waits for them, unless they see it themselves: after a change it waits a moment, and says nothing if the
- * person has looked at the game since (looked()) or it no longer waits. Every occasion is told once.
+ * person has looked at the game since (looked()) or it no longer waits. Every occasion is told once, and its moment starts when it
+ * arises: guesses and chat of the others don't put it off.
  * occasion(userId, gameId): from games.mjs, { kind, key, mode, names: [{ name, bot }] } or null.
- later(fn): runs it after that moment, returns how to call it off.
+ * later(fn): runs it after that moment, returns how to call it off.
  */
 export function createNotifier({ db, push, occasion, later = (fn) => { const timer = setTimeout(fn, 20000); timer.unref(); return () => clearTimeout(timer); }, now = Date.now }) {
   const told = new Map(); // "user game" → the occasion this person knows about
-  const waiting = new Map(); // "user game" → calls the pending look off
+  const waiting = new Map(); // "user game" → { key, stop }: the pending look
   const know = (id, key) => { told.delete(id); told.set(id, key); if (told.size > 5000) told.delete(told.keys().next().value); };
   async function tell(userId, gameId) {
     const id = `${userId} ${gameId}`;
@@ -131,9 +155,17 @@ export function createNotifier({ db, push, occasion, later = (fn) => { const tim
       for (const userId of userIds) {
         const id = `${userId} ${gameId}`;
         if (!phonesOf(db, userId, now()).length) continue;
-        waiting.get(id)?.(); // the moment starts anew with every change
-        waiting.set(id, later(() => { waiting.delete(id); return tell(userId, gameId).catch((err) => console.error('push:', err.message)); }));
+        const key = occasion(userId, gameId)?.key;
+        if (key && waiting.get(id)?.key === key) continue;
+        waiting.get(id)?.stop();
+        waiting.delete(id);
+        if (!key || told.get(id) === key) continue;
+        waiting.set(id, { key, stop: later(() => { waiting.delete(id); return tell(userId, gameId).catch((err) => console.error(`push: not told (${err.name})`)); }) });
       }
+    },
+    /** After a restart: games that were over before are no news. */
+    wake() {
+      for (const r of db.prepare("select distinct p.user_id, p.game_id from push_subs b join sessions s on s.token_hash = b.session join players p on p.user_id = s.user_id join games g on g.id = p.game_id where g.status = 'done'").all()) know(`${r.user_id} ${r.game_id}`, 'over');
     },
     looked(userId, gameId) { const o = occasion(userId, gameId); if (o) know(`${userId} ${gameId}`, o.key); },
   };

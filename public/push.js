@@ -9,6 +9,8 @@ const NO = 'sw.nopush';
 export function createPush({ h, api, button, S, render, toast }) {
   let key = null, on = false, note = '';
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  /** Was this subscription made for the server's present key? Otherwise nothing arrives. */
+  const fits = (sub) => { const a = sub.options?.applicationServerKey; if (!a) return true; const b = new Uint8Array(a), k = bytes(key); return b.length === k.length && b.every((x, i) => x === k[i]); };
   const current = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   /** After signing in: is this device still known to the server? A new session has to be told again. */
   async function load() {
@@ -18,7 +20,7 @@ export function createPush({ h, api, button, S, render, toast }) {
       const state = await api('GET', '/push');
       key = state.key;
       const sub = await current();
-      if (sub && localStorage.getItem(MINE) !== me) { await sub.unsubscribe(); on = false; }
+      if (sub && (localStorage.getItem(MINE) !== me || !fits(sub))) { await sub.unsubscribe(); on = false; }
       else {
         if (sub && !state.on) await api('POST', '/push', { subscription: sub.toJSON() });
         on = !!sub && Notification.permission === 'granted';

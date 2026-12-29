@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { allowedEndpoint, MODE, TEXTS } from '../server/push.mjs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { allowedEndpoint, createNotifier, pushKeys, MODE, TEXTS } from '../server/push.mjs';
 import { startSchwarzweiss, PW, PW2 } from './helpers.mjs';
 
 const b64u = (b) => Buffer.from(b).toString('base64url');
@@ -36,7 +38,7 @@ function phone() {
 test('only the big push services as endpoints', () => {
   assert.ok(allowedEndpoint('https://fcm.googleapis.com/fcm/send/abc'));
   assert.ok(allowedEndpoint('https://web.push.apple.com/abc'));
-  for (const bad of ['http://fcm.googleapis.com/x', 'https://10.0.0.1/x', 'https://nextcloud/x', 'https://fcm.googleapis.com:8443/x', 'https://evil.com/fcm.googleapis.com']) assert.equal(allowedEndpoint(bad), false, bad);
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://10.0.0.1/x', 'https://nextcloud/x', 'https://fcm.googleapis.com:8443/x', 'https://evil.com/fcm.googleapis.com', 'https://a:b@fcm.googleapis.com/x']) assert.equal(allowedEndpoint(bad), false, bad);
 });
 
 /** Ada and Bob in a game of "last" that has begun, Bob with a phone. */
@@ -128,7 +130,7 @@ test('a phone belongs to whoever signed in last; one that is gone is removed; ba
   assert.equal(await on(ada), false);
   await post('/push/test', {}, ada);
   assert.equal((await x.post('/api/push/test', {}, { cookie: ada })).status, 429);
-  for (const sub of [undefined, { ...ph.sub, endpoint: 'https://192.168.0.1/x' }, { ...ph.sub, keys: { p256dh: 'x', auth: 'y' } }]) assert.equal((await x.post('/api/push', { subscription: sub }, { cookie: ada })).status, 400);
+  for (const sub of [undefined, { ...ph.sub, endpoint: 'https://192.168.0.1/x' }, { ...ph.sub, keys: { p256dh: 'x', auth: 'y' } }, { ...ph.sub, keys: { ...ph.sub.keys, p256dh: b64u(Buffer.alloc(65, 4)) } }]) assert.equal((await x.post('/api/push', { subscription: sub }, { cookie: ada })).status, 400);
   assert.equal((await x.call('GET', '/api/push')).status, 401);
 });
 
@@ -152,4 +154,50 @@ test('a computer player has moved: your turn, with its name in your language', a
   await mine();
   await x.later();
   assert.deepEqual(read().map((m) => m.body), [`${TEXTS.es.turn}: ${MODE.es.last} con Ordenador`]);
+});
+
+test('others who keep guessing and chatting do not put the message off', async (t) => {
+  const { x, ada, post, read, id } = await game(t, 'race');
+  await post(`/games/${id}/start`, {}, ada);
+  const [first] = x.pending;
+  await post(`/games/${id}/guess`, { word: 'XQZR' }, ada);
+  await post(`/games/${id}/chat`, { text: 'hallo' }, ada);
+  assert.deepEqual([...x.pending], [first]);
+  await x.later();
+  assert.equal(read().length, 1);
+});
+
+test('after a restart a game that was over before is no news', async (t) => {
+  const { x, ada, bob, post, id } = await game(t, 'race');
+  await post(`/games/${id}/start`, {}, ada);
+  await post(`/games/${id}/guess`, { word: x.db.prepare('select word from games where id = ?').get(id).word }, ada);
+  const { user } = (await x.call('GET', '/api/me', { cookie: bob })).body;
+  const looks = (wake) => { let n = 0; const fresh = createNotifier({ db: x.db, push: async () => {}, now: () => x.t, occasion: x.games.occasion, later: () => { n++; return () => {}; } }); if (wake) fresh.wake(); fresh.changed([user.id], id); return n; };
+  assert.deepEqual([looks(false), looks(true)], [1, 0]);
+});
+
+test('at most ten devices of a person, the newest stay', async (t) => {
+  const { x, post } = await game(t);
+  const subs = [];
+  for (let i = 0; i < 11; i++) { x.t += 3600000; const { cookie } = await x.signIn('bob@example.org'); subs.push(phone().sub); await post('/push', { subscription: subs[i] }, cookie); }
+  assert.deepEqual(x.db.prepare('select endpoint from push_subs order by created_at').all().map((r) => r.endpoint), subs.slice(1).map((s) => s.endpoint));
+});
+
+test('the key file: made once, readable only for the app; a damaged one is replaced and never quoted', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sw-push-')), file = join(dir, 'push.key');
+  t.after(() => rmSync(dir, { recursive: true }));
+  const said = t.mock.method(console, 'error', () => {});
+  const keys = pushKeys(dir);
+  assert.deepEqual(pushKeys(dir), keys);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.equal(said.mock.callCount(), 0);
+  for (const bad of ['', '{}', JSON.stringify(keys).slice(0, -9), JSON.stringify({ ...keys, publicKey: 'x' })]) {
+    writeFileSync(file, bad);
+    const fresh = pushKeys(dir);
+    assert.notEqual(fresh.privateKey, keys.privateKey);
+    assert.deepEqual(pushKeys(dir), fresh);
+  }
+  assert.equal(said.mock.callCount(), 4);
+  assert.ok(said.mock.calls.every((c) => !c.arguments.join(' ').includes(keys.privateKey.slice(0, 8))));
+  assert.deepEqual(readdirSync(dir), ['push.key']);
 });
