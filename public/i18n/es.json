@@ -213,5 +213,15 @@
  "invitation.inside": "Ya has entrado.",
  "demo.mails": "Demo: buzón",
  "demo.mails.about": "La demo no envía correos. Prueba el acceso de arriba con una dirección inventada; los códigos aparecen aquí.",
- "demo.approve": "Aprobar {email}"
+ "demo.approve": "Aprobar {email}",
+ "computer": "Ordenador",
+ "computer.with": "Jugar contra el ordenador",
+ "computer.none": "No",
+ "computer.easy": "Fácil",
+ "computer.medium": "Medio",
+ "computer.hard": "Difícil",
+ "computer.about.easy": "A menudo olvida lo que ya sabe.",
+ "computer.about.medium": "Recuerda todas las piedras y solo prueba lo que aún encaja.",
+ "computer.about.hard": "Conoce muchas palabras cotidianas y busca el intento que más revela.",
+ "computer.add": "Sentar al ordenador a la mesa:"
 }

@@ -64,6 +64,9 @@ const MIGRATIONS = [`
   create table use_counts (day text not null, key text not null, n integer not null, primary key (day, key)); -- day '': since the start
   ${ADMIN_API_SQL}
   ${EINLADUNG_SQL}
+`, `
+  -- A computer player: its level (computer.mjs). user_id is null, as for a deleted account.
+  alter table players add column bot text check (bot in ('easy', 'medium', 'hard'));
 `];
 
 /** The key for hashes of addresses: in a file of its own beside the database, so that a copy of the database can't be searched for them. */

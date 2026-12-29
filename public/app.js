@@ -3,6 +3,7 @@ import { t, lang, setLang, firstLang, LANGS } from './i18n.js';
 import { createAccess } from './access.js';
 
 const S = { user: null, ways: null, list: null, game: null, target: null, drafts: {}, ask: false, offline: false, open: {}, help: null, query: '', settings: null, sheet: false, marking: false, edit: false, on: false, fresh: {}, seen: {}, partied: {} };
+const LEVELS = ['easy', 'medium', 'hard']; // of the computer players
 const root = document.getElementById('app');
 
 function h(tag, props = {}, ...kids) {
@@ -152,7 +153,8 @@ setInterval(() => { if (S.user && !approved() && !document.hidden && !document.q
 
 // ---- pieces ----
 const upper = (s) => s.normalize('NFC').replace(/ß/g, 'ẞ').toUpperCase();
-const nameOf = (p) => p?.name ?? t('someone');
+const botName = (name) => name.replace('Computer', t('computer'));
+const nameOf = (p) => (p?.bot ? botName(p.name) : p?.name ?? t('someone'));
 const button = (label, onclick, cls = '', more = {}) => h('button', { type: 'button', class: cls, onclick, ...more }, label);
 const ICONS = {
   back: 'M15 5l-7 7 7 7', help: 'M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9M12 17.4v.1', close: 'M6 6l12 12M18 6L6 18', chat: 'M4 5h16v11H10l-4 4v-4H4z',
@@ -170,7 +172,9 @@ const iconLink = (name, label, href) => h('a', { class: 'icon', href, 'aria-labe
 
 /** A stone. Every player is one, black and white in turn, with the first letter of the name. */
 const stone = (kind, text = '', more = {}) => h('i', { class: `stone ${kind}`, 'aria-hidden': 'true', ...more }, text);
-const avatar = (name, i, cls = '') => stone(`${i % 2 ? 'white' : 'black'} ${cls}`, [...(name ?? '?')][0].toUpperCase());
+/** Several computer players: C, C2, C3. */
+const initial = (name) => { const bot = /^Computer(?: (\d))?$/.exec(name); return bot ? t('computer')[0] + (bot[1] ?? '') : [...(name ?? '?')][0].toUpperCase(); };
+const avatar = (name, i, cls = '') => stone(`${i % 2 ? 'white' : 'black'} ${cls}`, initial(name));
 
 /** t0: when a new guess came in; its tiles turn over and its stones drop, also if the page is drawn again meanwhile. */
 const since = (t0) => (t0 ? { t: `${t0 - Date.now()}ms` } : {});
@@ -270,7 +274,7 @@ function gameCard(g, joinable) {
   const state = g.yours ? t('your.move') : g.todo ? t('todo') : g.status === 'lobby' ? t('waiting') : g.status === 'done' ? t(g.won ? 'over.won' : 'over') : t('running');
   const inside = [
     h('span', { class: 'heads' }, g.players.map((n, i) => avatar(n, i))),
-    h('span', { class: 'what' }, h('b', {}, t(`mode:${g.mode}`)), h('span', { class: 'meta' }, h('bdi', {}, g.players.map((n) => n ?? t('someone')).join(', '))),
+    h('span', { class: 'what' }, h('b', {}, t(`mode:${g.mode}`)), h('span', { class: 'meta' }, h('bdi', {}, g.players.map((n, i) => (g.bots[i] ? botName(n) : n ?? t('someone'))).join(', '))),
       h('span', { class: 'meta' }, t('length.n', { n: g.length }), g.status === 'lobby' && ` · ${t('players.n', { n: g.players.length, max: g.max })}`)),
   ];
   return h('li', {}, joinable
@@ -292,13 +296,15 @@ const radio = (name, v, value, set, cls, ...inside) => h('label', { class: cls }
 const PICTURES = { last: ['r', 'r', 'b', 'r'], points: ['b', 'bbb', 'bb'], race: ['w', 'b', 'w'] };
 const picture = (m) => h('span', { class: `picture ${m}`, 'aria-hidden': 'true' }, PICTURES[m].map((col) => h('span', {}, [...col].map((x) => (x === 'r' ? h('i', { class: 'ring' }) : stone(x === 'b' ? 'black' : 'white'))))));
 function newPage() {
-  const s = S.settings ??= { mode: 'last', length: 5, max: 4, open: true, lang };
+  const s = S.settings ??= { mode: 'last', length: 5, max: 4, open: true, lang, computer: null };
   const set = (k) => (v) => { s[k] = v; };
   const group = (name, title, cls, ...kids) => h('section', {}, h('h2', { id: `l-${name}` }, title), h('div', { class: cls, role: 'radiogroup', 'aria-labelledby': `l-${name}` }, kids));
   return [top(t('new'), helpLink()), h('main', { class: 'page' },
     group('mode', t('mode'), 'modes', ['last', 'points', 'race'].map((m) => radio('mode', m, s.mode, set('mode'), 'mode', h('span', { class: 'face' }, picture(m), h('span', {}, h('b', {}, t(`mode:${m}`)), h('small', {}, t(`about:${m}`))))))),
     group('length', t('length.n', { n: s.length }), 'pick', h('span', { class: 'tile on' }), h('span', { class: 'tile on' }), [3, 4, 5, 6, 7, 8].map((n) => radio('length', n, s.length, set('length'), 'cell', h('span', { class: `tile face${n <= s.length ? ' on' : ''}` }, String(n))))),
     group('max', `${t('players')}: ${s.max === 2 ? '2' : `2–${s.max}`}`, 'pick', stone('black', '1'), [2, 3, 4, 5, 6].map((n) => radio('max', n, s.max, set('max'), 'cell', n <= s.max ? stone(`${n % 2 ? 'black' : 'white'} face`, String(n)) : h('i', { class: 'ring face' }, String(n))))),
+    group('computer', t('computer.with'), 'switch four', [null, ...LEVELS].map((l) => radio('computer', l, s.computer, (v) => { s.computer = v; s.open = !v; }, '', h('span', { class: 'face' }, t(`computer.${l ?? 'none'}`))))),
+    s.computer && h('p', { class: 'soft level' }, t(`computer.about.${s.computer}`)),
     s.mode === 'race' && group('lang', t('wordlang'), 'switch', Object.entries(LANGS).map(([k, v]) => radio('lang', k, s.lang, set('lang'), '', h('span', { class: 'face' }, v)))),
     group('open', t('who'), 'switch', [[true, t('who.open')], [false, t('who.private')]].map(([k, v]) => radio('open', k, s.open, set('open'), '', h('span', { class: 'face' }, v)))),
     button(t('create'), () => act(async () => { const { id } = await api('POST', '/games', s); S.settings = null; go(`#/game/${id}`); }), 'main big', { 'data-key': 'create' }))];
@@ -326,10 +332,12 @@ function lobbyPage(g) {
         : [tiles(me.word, g.length), button(t('yourword.change'), () => { S.edit = true; render(); }, 'quiet', { 'data-key': 'edit' })]),
     h('section', {}, h('h2', {}, t('players'), ' ', h('span', { class: 'soft' }, t('players.n', { n: g.players.length, max: g.max }))),
       h('ul', { class: 'who' }, g.players.map((p, i) => h('li', { class: 'seat' }, avatar(p.name, i, `big${p.ready ? '' : ' unready'}`),
-        h('bdi', {}, p.id === g.me ? t('you') : nameOf(p)), h('small', {}, g.mode !== 'race' ? t(p.ready ? 'ready' : 'notready') : p.id === g.host ? t('host') : ''),
+        h('bdi', {}, p.id === g.me ? t('you') : nameOf(p)), h('small', {}, p.bot ? t(`computer.${p.bot}`) : g.mode !== 'race' ? t(p.ready ? 'ready' : 'notready') : p.id === g.host ? t('host') : ''),
         iLead && p.id !== g.me && iconButton('close', t('sendout', { name: nameOf(p) }), () => act(async () => { await api('POST', `/games/${g.id}/remove`, { player: p.id }); await refresh(); })))),
       Array.from({ length: g.max - g.players.length }, () => h('li', { class: 'seat' }, h('i', { class: 'ring big', role: 'img', 'aria-label': t('seat.free') })))),
-      g.players.length < g.max && button([icon('link'), t('invite')], async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { prompt(t('invite'), link); } }, '', { 'data-key': 'invite' })),
+      g.players.length < g.max && button([icon('link'), t('invite')], async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { prompt(t('invite'), link); } }, '', { 'data-key': 'invite' }),
+      iLead && g.players.length < g.max && h('div', { class: 'add', role: 'group', 'aria-label': t('computer.add') }, h('span', { class: 'soft' }, t('computer.add')),
+        LEVELS.map((l) => button(t(`computer.${l}`), () => act(async () => { await api('POST', `/games/${g.id}/computer`, { level: l }); await refresh(); }), '', { 'data-key': `computer-${l}` })))),
     iLead ? h('section', {}, button(t('start'), () => act(async () => { await api('POST', `/games/${g.id}/start`, {}); await refresh(); }), 'main big', { disabled: !ready, 'data-key': 'start' }),
       !ready && h('p', { class: 'soft under' }, t(g.players.length < 2 ? 'start.few' : 'start.words')))
       : h('p', { class: 'soft' }, t('start.host', { name: nameOf(host) }))), sheet(g)];

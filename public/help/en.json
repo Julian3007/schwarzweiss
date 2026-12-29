@@ -28,6 +28,16 @@
   ]
  },
  {
+  "id": "computer",
+  "title": "Can I play against the computer?",
+  "text": [
+   "Yes. Choose “Computer opponent” when you make a game, or seat one later while there is room. There can be several, together with other people.",
+   "Easy: it often forgets what it already knows. Medium: it remembers every stone. Hard: it also knows many everyday words and looks for the guess that tells the most. An invented word holds it up longer.",
+   "It only sees what you would see in its seat. It doesn't know your secret word.",
+   "In a race it never guesses more often than the busiest person at the table. So take your time."
+  ]
+ },
+ {
   "id": "words",
   "title": "Which words are allowed?",
   "text": [
